@@ -31,6 +31,7 @@ em{font-family:Georgia,serif}
 #pick,#save{display:block;width:100%;font-weight:bold;padding:16px;border-radius:10px;margin:10px 0}
 #pick{border:1px dashed var(--pink);color:var(--pink);background:#ffeef4}
 #save{background:#161515;color:white}
+[hidden]{display:none!important}
 label{display:block;font-weight:bold;margin:14px 0}
 summary{color:var(--pink);cursor:pointer;font-weight:bold;font-size:14px}
 textarea{box-sizing:border-box;width:100%;font:14px/1.5 monospace;padding:10px;border:1px solid #dedad6;border-radius:9px;resize:vertical}
@@ -49,14 +50,14 @@ label input,select{width:100%;background:white;border:1px solid #dedad6;padding:
  header{height:84px}
  main>section:first-child{position:sticky;top:20px;align-self:start}
 }
-#templates{display:flex;overflow-x:auto;padding-block:3px 10px;scroll-snap-type:x proximity;scrollbar-width:thin;scrollbar-color:#c6bfba transparent}
+#templates{padding-block:3px 10px}
 #templates button{flex:0 0 165px;scroll-snap-align:center}
 #templates canvas{height:54px;width:56px;object-fit:cover}
 #templates small{font:11px Arial;margin-top:6px}
 #templates button[aria-pressed=true]{background:#fff2f6}
 #screen.vertical{width:min(100%,31svh);margin-inline:auto}
 @media(min-width:860px){
- #templates{display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
+ #templates{grid-template-columns:repeat(4,minmax(0,1fr))}
  #templates button{font-size:14px}
  #screen.vertical{width:min(100%,38svh)}
  main{margin-top:18px}

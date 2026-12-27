@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>2026 Recap · MemeSlot</title>
-<link rel="stylesheet" href="studio.css?v=reels6">
+<link rel="stylesheet" href="studio.css?v=edit4">
 <header><strong><i>▶</i> MemeSlot</strong></header>
 <nav id="templates" aria-label="選擇剪輯模板"></nav>
 <main>
@@ -21,6 +21,7 @@
   <input hidden id="photos" type="file" multiple accept="image/*">
   <button id="pick">＋　一次選取照片</button>
   <div class="row"><span id="count"></span><button id="reset">清空重選</button></div>
+  <div id="creditPanel">
   <label>製作人署名<input id="author" maxlength="26" value="@YourName"></label>
   <label>特別感謝<input id="ending" maxlength="40" value="謝謝一起走過這一年的你"></label>
   <details><summary>編輯完整製作名單</summary>
@@ -91,6 +92,8 @@ WELCOME 2027
 
 #THE END</textarea>
   </details>
+  </div>
+  <label id="captionPanel" hidden>明信片題字<input id="caption" maxlength="32" value="Bon Voyage"></label>
   <label>配樂<select id="music"><option value="none">靜音匯出，稍後在 IG 加入配樂</option><option value="own">選擇自己的音樂…</option></select></label>
   <input hidden type="file" id="song" accept="audio/*">
   <p id="notice" role="status"></p>
@@ -100,5 +103,5 @@ WELCOME 2027
   <p>照片只在你的裝置處理。</p>
  </section>
 </main>
-<script type="module" src="studio.js?v=reels6"></script>
+<script type="module" src="studio.js?v=edit4"></script>
 </html>

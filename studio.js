@@ -1,17 +1,13 @@
-import {reels,createReels} from './reels.js';
+import {reels,createReels} from './portraits.js';
 const $ = id => document.getElementById(id);
 const canvas = document.querySelector('#screen canvas'), g = canvas.getContext('2d');
 const palette=['#d5c3aa','#c69c84','#20a84a','#900010','#030ea8','#8abcc5','#a55120','#675439','#16241d','#b797bc','#e2e216','#c30056'];
 const templates=[
-  ...reels,
   {id:'recap',name:'年度回顧',title:'2026 Recap',count:35,lead:10.7,length:856/30,
    desc:'用照片換掉色塊，讓今年的回憶和電影製作名單一起播放。'},
   {id:'postcard',name:'旅行明信片',title:'Bon Voyage',count:12,lead:3,length:21,
-   desc:'一站一張明信片，沿途風景依序疊上桌面。橫式照片最適合這款。',thanks:'謝謝你陪我看過沿途的風景',story:'The tickets we kept, the maps we lost.\\nThe streets we took by mistake\\nand the places we still dream about.',end:'UNTIL THE NEXT TRIP'},
-  {id:'duet',name:'雙人分鏡',title:'Us Together',count:20,lead:2,length:17,
-   desc:'兩張直式照片一組，左右交替滑入。照順序放入兩個人的照片，就能讓你們同框。',thanks:'獻給每一次同框的我們',story:'Two different points of view.\\nOne story we made together.\\nHere is to the little things we share.',end:'TO BE CONTINUED'},
-  {id:'film',name:'復古底片',title:'After Hours',count:24,lead:3,length:15,
-   desc:'倒數三秒，底片逐格捲動。復古齒孔、暖色漏光和右側字幕一起入鏡。',thanks:'獻給那些沒捨得刪掉的瞬間',story:'A roll of film after midnight.\\nStreetlights, blurry faces,\\nand a few frames we almost forgot.',end:'END OF ROLL'}
+   desc:'風景照一張張疊上桌面，最後定格在你寫的明信片上。建議使用橫式照片。',song:'Sunset Lover — Petit Biscuit'},
+  ...reels
 ];
 let template=templates[0], demo=[];
 const photos=[];
@@ -23,6 +19,11 @@ const duration = () => template.length;
 const frames=[321,337,352,367,382,397,413,428,443,458,474,489,504,520,535,550,565,581,596,611,626,642,656,672,687,703,718,733,748,764,779,794,809,825,840,856];
 function cut(index){
   const n=items().length;
+  if(template.id==='triptych'){
+    if(index===n)return duration();
+    const page=Math.floor(index/3), span=duration()/Math.ceil(n/3);
+    return span*(page+[0,.19,.38][index%3]);
+  }
   if(template.id!=='recap')return template.lead+(duration()-template.lead)*index/n;
   return n<=35?frames[Math.round(index*35/n)]/30:(321+Math.round(index*535/n))/30;
 }
@@ -58,21 +59,6 @@ function credits(){
     g.fillStyle=title?'#ffda65':'#fff';
     g.fillText(row,1074,base,380);
   });
-}
-const lowerShade=g.createLinearGradient(0,840,0,1280);
-lowerShade.addColorStop(0,'#0000');lowerShade.addColorStop(.45,'#000c');lowerShade.addColorStop(1,'#000e');
-function lowerCredits(){
-  rect(lowerShade,0,840,720,440);
-  const p=clamp((time-template.lead)/(duration()-template.lead));
-  const y=1230-p*(185+lines.length*23);
-  g.save();g.beginPath();g.rect(0,940,720,290);g.clip();
-  lines.forEach(({row,title},i)=>{
-    const base=y+i*23;
-    if(base<940||base>1260)return;
-    g.globalAlpha=clamp((base-940)/52)*clamp((1240-base)/45);
-    type(row,360,base,title?'bold 23px Arial':'20px Arial',title?'#ffda65':'white',620);
-  });
-  g.restore();
 }
 function intro(){
   g.textAlign='left';
@@ -125,95 +111,49 @@ function shot(index,x,y,w,h,zoom=1){
   else rect(item.color,x,y,w,h);
 }
 const ease=x=>1-(1-clamp(x))**3;
-const portrait=createReels({g,rect,type,shot,ease});
+const portrait=createReels({g,rect,shot,items});
 function sizeCanvas(){
   canvas.width=template.vertical?720:1280;
   canvas.height=template.vertical?1280:720;
 }
 function opening(){
   const p=time/template.lead;
-  if(template.id==='postcard'){
-    rect('#154b46');
-    g.save();g.translate(640,360);g.rotate(-.055+.05*p);
-    rect('#ffefd0',-518,-255,1036,510);
-    g.strokeStyle='#b84429';g.lineWidth=4;g.setLineDash([19,11]);g.strokeRect(-492,-230,984,460);
-    type('P O S T C A R D   /   0 1',0,-116,'bold 26px monospace','#b84429');
-    type('Bon Voyage',0,43,'italic 151px Georgia','#154b46');
-    type('寄 給 遠 方 的 你',0,154,'32px Arial','#154b46');
-    g.restore();
-  }else if(template.id==='duet'){
-    const x=640+70*Math.sin(p*Math.PI*2);
-    rect('#562761');rect('#ffb3af',x,0,1280-x,720);
-    type('YOU',x-296,428,'bold 225px Arial','#ffb3af',482);
-    type('ME',x+296,428,'bold 225px Arial','#562761',482);
-    type('&',x,415,'italic 162px Georgia','#fff6df');
-    type('T W O   S I D E S   /   O N E   S T O R Y',640,594,'bold 24px monospace','#fff');
-  }else{
-    rect('#24201a');
-    g.save();g.translate(640,360);g.strokeStyle='#d9c89e';g.lineWidth=3;
-    for(const radius of [248,268]){
-      g.beginPath();g.arc(0,0,radius,0,2*Math.PI);g.stroke();
-    }
-    g.beginPath();g.moveTo(0,0);g.arc(0,0,268,-Math.PI/2,(time%1)*2*Math.PI-Math.PI/2);g.fillStyle='#bb572b99';g.fill();
-    type(3-Math.floor(time),0,112,'bold 330px Georgia','#ffedc9');
-    g.restore();
-    type('35 MM     •     AFTER HOURS',640,686,'24px monospace','#fbab50');
-  }
+  rect('#154b46');
+  g.save();g.translate(640,360);g.rotate(-.055+.05*p);
+  rect('#ffefd0',-518,-255,1036,510);
+  g.strokeStyle='#b84429';g.lineWidth=4;g.setLineDash([19,11]);g.strokeRect(-492,-230,984,460);
+  type('P O S T C A R D   /   0 1',0,-116,'bold 26px monospace','#b84429');
+  type($('caption').value,0,43,'italic 151px Georgia','#154b46',890);
+  type('寄 給 遠 方 的 你',0,154,'32px Arial','#154b46');
+  g.restore();
 }
 function montage(i,p){
   const move=ease(p*3.5);
-  if(template.id==='postcard'){
-    rect('#154b46');
-    for(let k=Math.max(0,i-2);k<=i;k++){
-      const slide=k===i?1-move:0;
-      g.save();g.translate(449+slide*880,358-slide*140);g.rotate((k%2?1:-1)*(.046+slide*.3));
-      rect('#0003',-357,-276,744,593);rect('#fff2d6',-372,-292,744,593);
-      shot(k,-348,-268,696,473,1+.04*p);
-      type('Nº '+String(k+1).padStart(2,'0')+'   /   Bon Voyage',0,269,'italic 36px Georgia','#154b46');
-      g.restore();
-    }
-  }else if(template.id==='duet'){
-    rect('#2a152d');
-    for(let side=0;side<2;side++){
-      const x=14+side*423;
-      const next=i%2===side?i:Math.max(0,i-1);
-      g.save();g.beginPath();g.rect(x,18,410,684);g.clip();
-      if(next>=2)shot(next-2,x,18,410,684);
-      const slide=next===i?(1-move)*(side?684:-684):0;
-      shot(next,x,18+slide,410,684,1+.06*p);
-      g.restore();
-    }
-    type('&',431,396,'italic 116px Georgia','#fff2db');
-  }else{
-    rect('#15130f');
-    for(let x=18;x<870;x+=62){
-      for(const y of [20,673])rect('#e1cfa5',x,y,32,24);
-    }
-    g.save();g.beginPath();g.rect(24,68,820,580);g.clip();
-    const shift=(1-move)*608;
-    if(i)shot(i-1,24,68+shift-608,820,580);
-    shot(i,24,68+shift,820,580,1+.04*p);
-    const flare=g.createLinearGradient(24,0,400,0);
-    flare.addColorStop(0,`rgba(255,101,25,${.17+.52*(1-move)})`);flare.addColorStop(1,'transparent');
-    rect(flare,24,68,820,580);g.restore();
-    type(`KOD  35    ▶   ${String(i+1).padStart(2,'0')} A`,660,625,'bold 25px monospace','#ffbc62');
+  rect('#154b46');
+  for(let k=Math.max(0,i-2);k<=i;k++){
+    const slide=k===i && i>0?1-move:0;
+    g.save();g.translate(640+slide*1160,358-slide*140);g.rotate((k%2?1:-1)*(.046+slide*.3));
+    g.shadowColor='#0006';g.shadowBlur=25;g.shadowOffsetY=11;
+    rect('#fff2d6',-448,-290,896,580);
+    g.shadowColor='transparent';
+    shot(k,-424,-266,848,466,1+.035*(k===i?p:1));
+    type('Nº '+String(k+1).padStart(2,'0'),-357,256,'22px monospace','#a44129');
+    type($('caption').value,0,258,'italic 36px Georgia','#154b46',590);
+    g.restore();
   }
-  credits();
 }
 function draw(){
   const list=items(), total=duration();
   if(!list.length)return;
   if(time<cut(0)){
-    if(template.vertical)portrait.heading(template,time);
-    else if(template.id==='recap')intro();
+    if(template.id==='recap')intro();
     else opening();
   }else{
     let i=0;
     while(i+1<list.length && time>=cut(i+1))i++;
     const {img,color}=list[i];
     if(template.vertical){
-      portrait.montage(template,i,clamp((time-cut(i))/(cut(i+1)-cut(i))),time);
-      lowerCredits();
+      portrait(template,i,clamp((time-cut(i))/(cut(i+1)-cut(i))),time);
     }else if(template.id!=='recap'){
       montage(i,clamp((time-cut(i))/(cut(i+1)-cut(i))));
     }else if(img){
@@ -256,7 +196,7 @@ function refresh(){
       }
       $('strip').children[selected]?.classList.remove('selected');
       selected=i;b.classList.add('selected');
-      time=(cut(i)+cut(i+1))/2;draw();
+      time=cut(i)+(cut(i+1)-cut(i))*(template.id==='still'?.77:.5);draw();
       if(photos.length){
         $('hint').innerHTML=`第 ${i+1} 張　<button>移除照片</button>　或選另一張交換位置`;
         $('hint').querySelector('button').onclick=()=>{
@@ -278,7 +218,7 @@ for(const id of ['author','ending','credits']){
     if(!playing){
       const index=id==='credits'?$('credits').value.slice(0,$('credits').selectionStart).split('\n').length-1:
         lines.findIndex(l=>l.row.includes($(id).value.slice(0,10)));
-      const position=template.vertical?(145+23*Math.max(0,index))/(185+23*lines.length):(366+16*Math.max(0,index))/(530+16*lines.length);
+      const position=(366+16*Math.max(0,index))/(530+16*lines.length);
       time=cut(0)+(duration()-cut(0))*clamp(position);
     }
     draw();
@@ -404,22 +344,20 @@ document.addEventListener('visibilitychange',()=>{
 $('play').onclick=$('screen').onclick=()=>run(false);
 $('save').onclick=()=>run(true);
 $('seek').oninput=e=>{stop();time=Number(e.target.value);draw()};
-const original=$('credits').value;
-const drafts=new Map();
+$('caption').oninput=()=>{invalidate();draw()};
+function sample(t){
+  const colors=t.colors??palette;
+  return Array.from({length:t.count},(_,i)=>({color:colors[i%colors.length]}));
+}
 function choose(next){
   if(busy)return;
-  if(demo.length)drafts.set(template.id,{credits:$('credits').value,ending:$('ending').value});
   template=next;
   sizeCanvas();
   $('screen').classList.toggle('vertical',!!next.vertical);
   $('recommend').querySelector('b').textContent=next.song??'End of Beginning — Djo';
-  demo=Array.from({length:next.count},(_,i)=>({color:palette[i%palette.length]}));
-  const draft=drafts.get(next.id);
-  $('credits').value=draft?.credits??(next.story?original
-    .replace(/365 days[^]*?forever\./,next.story)
-    .replace('January — December 2026',next.title)
-    .replace('GOODBYE 2026\nWELCOME 2027',next.end):original);
-  $('ending').value=draft?.ending??next.thanks??$('ending').defaultValue;
+  demo=sample(next);
+  $('creditPanel').hidden=next.id!=='recap';
+  $('captionPanel').hidden=next.id!=='postcard';
   lines=creditLines();
   const n=templates.indexOf(next);
   [...$('templates').children].forEach((button,i)=>button.setAttribute('aria-pressed',String(i===n)));
@@ -442,9 +380,17 @@ templates.forEach((t,i)=>{
   };
   $('templates').append(b);
   template=t;sizeCanvas();time=t.id==='recap'?3:0;
-  if(t.vertical)portrait.heading(t,time);
+  if(t.vertical){
+    demo=sample(t);
+    if(t.id==='triptych')portrait(t,2,.6,2.7);
+    else portrait(t,0,.78,1.7);
+  }
   else if(t.id==='recap')intro();else opening();
-  b.firstChild.getContext('2d').drawImage(canvas,t.vertical?0:280,t.vertical?280:0,720,720,0,0,180,180);
+  const thumb=b.firstChild.getContext('2d');
+  thumb.fillStyle=t.id==='postcard'?'#154b46':'#c30056';
+  thumb.fillRect(0,0,180,180);
+  if(t.vertical)thumb.drawImage(canvas,0,280,720,720,0,0,180,180);
+  else thumb.drawImage(canvas,0,39,180,102);
 });
 const requested=new URLSearchParams(location.search).get('style');
 choose(templates.find(t=>t.id===requested)??templates[0]);
