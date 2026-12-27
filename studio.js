@@ -1,10 +1,12 @@
 import {reels,createReels} from './portraits.js';
 import {album,drawAlbum} from './album.js';
+import {months,drawMonths,monthAt,moment} from './months.js';
 const requested=new URLSearchParams(location.search).get('style');
 const $ = id => document.getElementById(id);
 const canvas = document.querySelector('#screen canvas'), g = canvas.getContext('2d');
 const palette=['#d5c3aa','#c69c84','#20a84a','#900010','#030ea8','#8abcc5','#a55120','#675439','#16241d','#b797bc','#e2e216','#c30056'];
-const templates=requested==='mixtape'?[album]:[
+const monthly=requested===months.id;
+const templates=monthly?[months]:requested==='mixtape'?[album]:[
   {id:'recap',name:'年度回顧',title:'2026 Recap',count:35,lead:10.7,length:856/30,
    desc:'用照片換掉色塊，讓今年的回憶和電影製作名單一起播放。'},
   {id:'postcard',name:'旅行明信片',title:'Bon Voyage',count:12,lead:3,length:21,
@@ -13,9 +15,14 @@ const templates=requested==='mixtape'?[album]:[
 ];
 let template=templates[0], demo=[];
 const photos=[];
+const slots=Array(6).fill(null);
+let targetSlot=-1;
+const startMonth=()=>Number($('firstMonth').value);
+for(let m=1;m<=12;m++)$('firstMonth').add(new Option(`${m} 月`,m));
+$('firstMonth').value='7';
 let selected = -1, time = 0, playing = false, busy = false;
 let audio, custom, source, start, raf, recorder, stream, result, previousMusic = 'none';
-const items = () => photos.length ? photos : demo;
+const items = () => monthly?demo.map((d,i)=>slots[i]||d):photos.length ? photos : demo;
 const duration = () => template.length;
 // Frame boundaries measured at 30 fps, including the end sentinel.
 const frames=[321,337,352,367,382,397,413,428,443,458,474,489,504,520,535,550,565,581,596,611,626,642,656,672,687,703,718,733,748,764,779,794,809,825,840,856];
@@ -155,7 +162,9 @@ function draw(){
     let i=0;
     while(i+1<list.length && time>=cut(i+1))i++;
     const {img,color}=list[i];
-    if(template===album){
+    if(monthly){
+      drawMonths(g,list,time,startMonth(),$('monthLanguage').value);
+    }else if(template===album){
       drawAlbum(g,items(),time/duration(),$('album').value.trim(),$('subtitle').value.trim());
     }else if(template.vertical){
       portrait(template,i,clamp((time-cut(i))/(cut(i+1)-cut(i))),time);
@@ -171,7 +180,7 @@ function draw(){
     }else{g.fillStyle=color;g.fillRect(0,0,1280,720)}
     if(template.id==='recap')credits();
   }
-  g.font='bold 20px Arial';g.textAlign='left';g.fillStyle='#ffffff88';g.fillText('MemeSlot',24,canvas.height-30);
+  g.font='bold 20px Arial';g.textAlign='left';g.fillStyle='#ffffff88';g.fillText('MemeSlot',24,monthly?36:canvas.height-30);
   $('seek').value=time;
   $('clock').textContent=`${stamp(time)} / ${stamp(total)}`;
 }
@@ -179,9 +188,56 @@ function invalidate(){
   if(result)URL.revokeObjectURL(result);
   result=null;$('again').hidden=true;$('notice').textContent='';
 }
+function monthPick(i){
+  targetSlot=i;
+  $('photos').multiple=i<0;
+  $('photos').click();
+}
+function refreshMonths(){
+  const count=slots.filter(Boolean).length;
+  $('framing').hidden=true;
+  $('badge').hidden=count===6;
+  $('count').textContent=`已放入 ${count} / 6 張`;
+  $('reset').hidden=!count;
+  $('pick').textContent=count===6?'重新選取六張照片':'＋　選取照片';
+  $('hint').textContent='依月份順序放入照片。點選色塊可指定月份，選取兩張照片可交換。';
+  $('strip').classList.add('months');
+  $('strip').replaceChildren();
+  items().forEach(({url,color},i)=>{
+    const b=document.createElement('button'),m=monthAt(startMonth(),i);
+    b.style.backgroundImage=url?`url("${url}")`:'none';
+    if(color)b.style.backgroundColor=color;
+    b.innerHTML=`<b>${m}月</b>`;
+    b.onclick=()=>{
+      stop();
+      if(!slots[i]){monthPick(i);return}
+      if(selected>=0 && selected!==i){
+        [slots[i],slots[selected]]=[slots[selected],slots[i]];
+        refresh();return;
+      }
+      if(selected===i){refresh();return}
+      selected=i;time=moment(i);b.classList.add('selected');
+      $('hint').innerHTML=`${m} 月　<button>更換照片</button>　或點其他照片交換`;
+      $('hint').querySelector('button').onclick=()=>monthPick(i);
+      $('framing').hidden=false;
+      for(const axis of ['fx','fy']){
+        const input=$(axis);
+        input.value=100*(slots[i][axis]??.5);
+        input.oninput=()=>{stop();invalidate();slots[i][axis]=Number(input.value)/100;draw()};
+      }
+      draw();
+    };
+    $('strip').append(b);
+  });
+  draw();
+}
+$('overview').onclick=()=>{stop();time=0;draw()};
+$('firstMonth').onchange=()=>refresh();
+$('monthLanguage').onchange=()=>{invalidate();draw()};
 function refresh(){
   stop();invalidate();time=0;selected=-1;
   $('seek').max=duration();
+  if(monthly)return refreshMonths();
   $('badge').hidden=!!photos.length;
   $('count').textContent=photos.length?`已選 ${photos.length} / 80 張`:`建議 ${template.count} 張 · 最多 80 張`;
   $('strip').scrollLeft=0;
@@ -229,14 +285,25 @@ for(const id of ['author','ending','credits']){
     draw();
   };
 }
-$('pick').onclick=()=>$('photos').click();
-$('reset').onclick=()=>{photos.splice(0).forEach(p=>URL.revokeObjectURL(p.url));refresh()};
+$('pick').onclick=()=>monthly?monthPick(-1):$('photos').click();
+$('reset').onclick=()=>{
+  slots.forEach(p=>{if(p)URL.revokeObjectURL(p.url)});slots.fill(null);
+  photos.splice(0).forEach(p=>URL.revokeObjectURL(p.url));refresh();
+};
 $('photos').onchange=async e=>{
   const files=[...e.target.files];e.target.value='';
+  if(!files.length)return;
+  const positions=slots.map((_,i)=>i).filter(i=>!slots[i]);
+  if(monthly && targetSlot>=0)positions.splice(0,positions.length,targetSlot);
+  if(monthly && !positions.length){
+    if(files.length!==6){$('notice').textContent='整組更換請選 6 張，或點選月份單獨更換。';return}
+    positions.push(0,1,2,3,4,5);
+  }
   stop();lock(true);
   let count=0;
   for(const file of files){
-    if(photos.length>=80)break;
+    if(monthly?!positions.length:photos.length>=80)break;
+    const position=positions.shift();
     $('notice').textContent=`正在處理第 ${count+1} 張照片…`;
     const url=URL.createObjectURL(file);
     try{
@@ -245,11 +312,16 @@ $('photos').onchange=async e=>{
       c.width=Math.max(1,Math.round(image.width*scale));c.height=Math.max(1,Math.round(image.height*scale));
       c.getContext('2d').drawImage(image,0,0,c.width,c.height);
       const blob=await new Promise(resolve=>c.toBlob(resolve,'image/jpeg',.92));
-      photos.push({img:c,url:URL.createObjectURL(blob)});count++;
+      const entry={img:c,url:URL.createObjectURL(blob)};
+      if(monthly){
+        if(slots[position])URL.revokeObjectURL(slots[position].url);
+        slots[position]=entry;
+      }else photos.push(entry);
+      count++;
     }catch{}finally{URL.revokeObjectURL(url)}
   }
   refresh();lock(false);
-  if(count<files.length)$('notice').textContent=`有 ${files.length-count} 張未加入，請確認照片格式及 80 張上限。`;
+  if(count<files.length)$('notice').textContent=`有 ${files.length-count} 張未加入，請確認照片格式及${monthly?'剩餘格數':' 80 張上限'}。`;
 };
 
 async function ready(){
@@ -289,7 +361,11 @@ function tick(){
 async function run(save){
   if(busy)return;
   if(playing && !save){stop();return}
-  if(save && !photos.length){$('photos').click();return}
+  if(save && monthly && slots.includes(null)){
+    $('notice').textContent=`還缺 ${slots.filter(p=>!p).length} 張照片，請補齊六個月份。`;
+    monthPick(-1);return;
+  }
+  if(save && !monthly && !photos.length){$('photos').click();return}
   stop();lock(true);
   try{
     await ready();
@@ -365,11 +441,12 @@ function choose(next){
   $('creditPanel').hidden=next.id!=='recap';
   $('captionPanel').hidden=next.id!=='postcard';
   $('albumPanel').hidden=next!==album;
+  $('monthsPanel').hidden=!monthly;
   lines=creditLines();
   const n=templates.indexOf(next);
   [...$('templates').children].forEach((button,i)=>button.setAttribute('aria-pressed',String(i===n)));
-  $('templates').hidden=next===album;
-  $('chapter').textContent=next===album?next.name:`${String(n+1).padStart(2,'0')} / ${templates.length}　　${next.name}`;
+  $('templates').hidden=templates.length===1;
+  $('chapter').textContent=templates.length===1?next.name:`${String(n+1).padStart(2,'0')} / ${templates.length}　　${next.name}`;
   $('spec').textContent=`${next.vertical?'9:16':'16:9'}　 /　 ${+duration().toFixed(1)} 秒　 /　 720P`;
   const [first,last]=next.title.split(' ');
   $('title').innerHTML=`${first} <em>${last}</em>`;
@@ -388,7 +465,9 @@ templates.forEach((t,i)=>{
   };
   $('templates').append(b);
   template=t;sizeCanvas();time=t.id==='recap'?3:0;
-  if(t===album){
+  if(monthly){
+    drawMonths(g,sample(t),0,startMonth(),'en');
+  }else if(t===album){
     drawAlbum(g,sample(t),0,'August','Memories');
   }else if(t.vertical){
     demo=sample(t);
