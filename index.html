@@ -3,25 +3,94 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>2026 Recap · MemeSlot</title>
-<link rel="stylesheet" href="studio.css?v=365">
+<link rel="stylesheet" href="studio.css?v=credits">
 <header><strong><i>▶</i> MemeSlot</strong><a href="https://www.instagram.com/reel/DfPeYmOSvuw/" target="_blank" rel="noopener">觀看 IG 參考影片 ↗</a></header>
 <main>
  <section>
-  <div class="row"><small>01 / 01　　YEAR IN REVIEW</small><span id="badge">示範照片</span></div>
+  <div class="row"><small>01 / 01　　YEAR IN REVIEW</small><span id="badge">色塊示範</span></div>
   <button id="screen" aria-label="播放或暫停"><canvas width="1280" height="720"></canvas></button>
   <div class="row controls"><button id="play" aria-label="播放">▶</button><input type="range" min="0" max="29" step=".01" value="0" id="seek" aria-label="影片進度"><output id="clock"></output></div>
   <div id="strip"></div>
   <p id="hint"></p>
  </section>
  <section class="editor">
-  <small>16:9　 /　 29 秒　 /　 720P</small>
+  <small>16:9　 /　 28.5 秒　 /　 720P</small>
   <h1>2026 <em>Recap</em></h1>
-  <p>從第 1 天到第 365 天。選好照片，讓它們跟著節拍快切，最後留一句話給今年的自己。</p>
+  <p>用照片換掉色塊，讓今年的回憶和電影製作名單一起播放。</p>
   <input hidden id="photos" type="file" multiple accept="image/*">
   <button id="pick">＋　一次選取照片</button>
   <div class="row"><span id="count"></span><button id="reset">清空重選</button></div>
-  <label>片尾字幕<input id="ending" maxlength="32" value="謝謝一起走過這一年的你"></label>
-  <label>配樂<select id="music"><option value="beat">原創節拍 · 120 BPM</option><option value="own">選擇自己的音樂…</option><option value="none">無配樂</option></select></label>
+  <label>製作人署名<input id="author" maxlength="26" value="@YourName"></label>
+  <label>特別感謝<input id="ending" maxlength="40" value="謝謝一起走過這一年的你"></label>
+  <details><summary>編輯完整製作名單</summary>
+  <p>每行一筆，{name} 和 {thanks} 會自動帶入上方內容。以 # 開頭可加上金色標題。</p>
+  <textarea id="credits" rows="9" maxlength="1800" aria-label="完整製作名單">#THE FINAL CUT
+
+Directed by
+{name}
+
+Written &amp; Conceptualized by
+{name}
+
+Cinematography
+{name} Visual Studio
+
+Edited &amp; Produced by
+{name}
+
+Original Score &amp; Sound Design
+{name}
+
+—  •  —
+POST-PRODUCTION TEAM
+
+Color Grading · {name}
+Visual Effects · {name}
+Sound Mixing · {name}
+Film Editor · {name}
+Archive Footage · {name}
+
+—  •  —
+STORY &amp; MESSAGE
+
+365 days, a thousand little stories.
+The places we found by accident,
+the last train home, the long way back.
+Some days passed in a second.
+Some will stay with us forever.
+
+—  •  —
+SPECIAL THANKS
+
+{thanks}
+
+To my family and my friends
+To the people behind the camera
+To everyone who stayed
+
+—  •  —
+CAST
+
+All the familiar faces
+All the unexpected friendships
+All the versions of me
+
+—  •  —
+FILMED ON LOCATION
+
+January — December 2026
+In the places we call home
+
+—  •  —
+A FILM BY
+{name}
+
+GOODBYE 2026
+WELCOME 2027
+
+#THE END</textarea>
+  </details>
+  <label>配樂<select id="music"><option value="beat">原創節拍</option><option value="own">選擇自己的音樂…</option><option value="none">無配樂</option></select></label>
   <input hidden type="file" id="song" accept="audio/*">
   <p id="notice" role="status"></p>
   <button id="save">↓　生成並下載影片</button>
@@ -29,5 +98,5 @@
   <p>照片只在你的裝置處理。下載後可在 IG Reels 加入喜歡的音樂。</p>
  </section>
 </main>
-<script type="module" src="studio.js?v=365"></script>
+<script type="module" src="studio.js?v=credits"></script>
 </html>

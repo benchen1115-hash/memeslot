@@ -1,22 +1,81 @@
 const $ = id => document.getElementById(id);
 const canvas = document.querySelector('canvas'), g = canvas.getContext('2d');
-const demo = [], photos = [];
+const palette=['#d5c3aa','#c69c84','#20a84a','#900010','#030ea8','#8abcc5','#a55120','#675439','#16241d','#b797bc','#e2e216','#c30056'];
+const demo=Array.from({length:35},(_,i)=>({color:palette[i%palette.length]})), photos=[];
 let selected = -1, time = 0, playing = false, busy = false;
 let audio, track, custom, source, start, raf, recorder, stream, result, previousMusic = 'beat';
 const items = () => photos.length ? photos : demo;
-const duration = () => 29;
-// 5s leader, 40 beats (subdivide on larger albums), 4s credits.
+const duration = () => 856/30;
+// Frame boundaries measured at 30 fps, including the end sentinel.
+const frames=[321,337,352,367,382,397,413,428,443,458,474,489,504,520,535,550,565,581,596,611,626,642,656,672,687,703,718,733,748,764,779,794,809,825,840,856];
 function cut(index){
-  const count=items().length, units=count>40?80:40;
-  return 5+20*Math.round(index*units/count)/units;
+  const n=items().length;
+  return n<=35?frames[Math.round(index*35/n)]/30:(321+Math.round(index*535/n))/30;
 }
 const clamp = n => Math.max(0,Math.min(1,n));
 const stamp = t => `${Math.floor(t/60)}:${String(Math.floor(t%60)).padStart(2,'0')}`;
-function text(s,y,size,font='Arial',color='#fff'){
-  g.fillStyle=color;
+const shade=g.createLinearGradient(620,0,1020,0);
+shade.addColorStop(0,'#0000');shade.addColorStop(1,'#000e');
+function creditLines(){
+  const lines=[];
+  for(const line of $('credits').value.split('\n')){
+    const title=line.startsWith('#');
+    g.font=title?'bold 18px Arial':'15px Arial';
+    const content=line.slice(title?1:0).replaceAll('{name}',()=>$('author').value).replaceAll('{thanks}',()=>$('ending').value);
+    let row='';
+    for(const char of content){
+      if(g.measureText(row+char).width>375){lines.push({row,title});row=''}
+      row+=char;
+    }
+    lines.push({row,title});
+  }
+  return lines;
+}
+let lines=creditLines();
+function credits(){
+  g.fillStyle=shade;g.fillRect(0,0,1280,720);
+  const progress=clamp((time-cut(0))/(duration()-cut(0)));
+  const y=726-progress*(530+lines.length*16);
   g.textAlign='center';
-  g.font=`${size}px ${font}`;
-  g.fillText(s,640,y,1190);
+  lines.forEach(({row,title},i)=>{
+    const base=y+i*16;
+    if(base<0||base>740)return;
+    g.font=title?'bold 18px Arial':'15px Arial';
+    g.fillStyle=title?'#ffda65':'#fff';
+    g.fillText(row,1074,base,380);
+  });
+}
+function intro(){
+  g.textAlign='left';
+  if(time>=260/30){
+    const step=[275,291,306].filter(f=>time>=f/30).length;
+    g.fillStyle=step%2?'#f3efdb':'#000600';g.fillRect(0,0,1280,720);
+    g.fillStyle=step%2?'#000':'#fff';
+    g.font='900 350px Impact,Arial';
+    for(let j=0;j<=step;j++)g.fillText('2026'[j],330+j*151,452,145);
+    return;
+  }
+  g.fillStyle='#c30056';g.fillRect(0,0,1280,720);
+  g.fillStyle='#fff3df';
+  const day=Math.min(365,Math.floor(time<2?time*171:342+18*(time-2)));
+  const year=String(Math.min(2026,Math.floor(time<2?2023*(time/2)**2.85:2023+(time-2)*4)));
+  const roll=clamp((time-3.85)/.67);
+  g.font='62px Arial';
+  g.globalAlpha=1-roll;
+  g.fillText(`${day}/365`,360,231);
+  if(time>2.7)g.fillText('GOODBYE',644,231,260);
+  g.globalAlpha=1;g.font='bold 316px Impact,Arial';
+  for(let j=0;j<year.length;j++){
+    const y=j===3?505-roll*315:505;
+    g.save();g.beginPath();g.rect(330,237,660,288);g.clip();
+    g.fillText(year[j],350+j*151,y,127);
+    if(j===3&&roll>0)g.fillText('7',803,y+315,127);
+    g.restore();
+  }
+  g.globalAlpha=clamp((time-4.9)*1.6);
+  g.font='bold 60px Impact,Arial';g.fillText('W E L C O M E',360,226,428);
+  g.font='bold 26px Arial';g.fillText('A NEW BEGINNING',360,550);
+  g.globalAlpha=1;
 }
 function cover(img,x,y,w,h,z){
   const scale=Math.max(w/img.width,h/img.height)*z;
@@ -28,32 +87,23 @@ function cover(img,x,y,w,h,z){
 function draw(){
   const list=items(), total=duration();
   if(!list.length)return;
-  g.fillStyle='#d00957';g.fillRect(0,0,1280,720);
-  if(time<5){
-    const n=Math.floor(365*clamp((time-.45)/4.05)**2);
-    text(`${n}  / 365`,235,66,'Arial','#fff3df');
-    g.save();g.translate(640,0);g.scale(.68,1);g.translate(-640,0);
-    g.font='1000 315px Impact, Arial';g.fillStyle='#fff3df';
-    g.fillText(String(n).padStart(3,'0'),640,509);g.restore();
-  }else if(time>=25){
-    const t=time-25;
-    g.fillStyle='#100f0e';g.fillRect(0,0,1280,720);
-    g.globalAlpha=clamp(t*4)*clamp((4-t)*3);
-    text('365  /  365',222-10*t,42,'monospace','#ff569a');
-    text('2026 RECAP',407-10*t,156,'Impact, Arial');
-    text($('ending').value,523-10*t,48);
-    g.globalAlpha=1;
+  if(time<cut(0)){
+    intro();
   }else{
     let i=0;
     while(i+1<list.length && time>=cut(i+1))i++;
-    const elapsed=time-cut(i),progress=elapsed/(cut(i+1)-cut(i)),pic=list[i].img;
-    const zoom=1+.085*(i%2?1-progress:progress);
-    if(pic.width<pic.height*1.1){
-      for(let k=-1;k<=1;k++)cover(list[(i+k+list.length)%list.length].img,640-214+428*k,0,428,720,zoom);
-    }else cover(pic,0,0,1280,720,zoom);
-    g.fillStyle=`rgba(255,244,227,${.38*clamp(1-elapsed*12)})`;g.fillRect(0,0,1280,720);
+    const {img,color}=list[i];
+    if(img){
+      cover(img,0,0,1280,720,1);
+      if(img.width<img.height){
+        g.fillStyle='#0009';g.fillRect(0,0,1280,720);
+        const w=720*img.width/img.height;
+        g.drawImage(img,(840-w)/2,0,w,720);
+      }
+    }else{g.fillStyle=color;g.fillRect(0,0,1280,720)}
+    credits();
   }
-  g.font='bold 20px Arial';g.textAlign='right';g.fillStyle='#ffffff88';g.fillText('MemeSlot',1248,690);
+  g.font='bold 20px Arial';g.textAlign='left';g.fillStyle='#ffffff88';g.fillText('MemeSlot',24,690);
   $('seek').value=time;
   $('clock').textContent=`${stamp(time)} / ${stamp(total)}`;
 }
@@ -65,14 +115,15 @@ function refresh(){
   stop();invalidate();time=0;selected=-1;
   $('seek').max=duration();
   $('badge').hidden=!!photos.length;
-  $('count').textContent=photos.length?`已選 ${photos.length} / 80 張`:'建議 20–40 張，最多 80 張';
+  $('count').textContent=photos.length?`已選 ${photos.length} / 80 張`:'建議 35 張，與範例同步 · 最多 80 張';
   $('reset').hidden=!photos.length;
   $('pick').textContent=photos.length?'＋　加入更多照片':'＋　一次選取照片';
   $('hint').textContent=photos.length?'點選兩張照片交換順序。':'按 ▶ 預覽示範，或點選照片跳到對應片段。';
   $('strip').replaceChildren();
-  items().forEach(({url},i)=>{
+  items().forEach(({url,color},i)=>{
     const b=document.createElement('button');
-    b.style.backgroundImage=`url("${url}")`;
+    if(color)b.style.backgroundColor=color;
+    else b.style.backgroundImage=`url("${url}")`;
     b.innerHTML=`<b>${String(i+1).padStart(2,'0')}</b>`;
     b.onclick=()=>{
       stop();
@@ -95,9 +146,19 @@ function refresh(){
 }
 function lock(value){
   busy=value;
-  document.querySelectorAll('button,input,select').forEach(el=>el.disabled=value);
+  document.querySelectorAll('button,input,select,textarea').forEach(el=>el.disabled=value);
 }
-$('ending').oninput=()=>{invalidate();if(!playing)time=duration()-2;draw()};
+for(const id of ['author','ending','credits']){
+  $(id).oninput=()=>{
+    invalidate();lines=creditLines();
+    if(!playing){
+      const index=id==='credits'?$('credits').value.slice(0,$('credits').selectionStart).split('\n').length-1:
+        lines.findIndex(l=>l.row.includes($(id).value.slice(0,10)));
+      time=cut(0)+(duration()-cut(0))*clamp((366+16*Math.max(0,index))/(530+16*lines.length));
+    }
+    draw();
+  };
+}
 $('pick').onclick=()=>$('photos').click();
 $('reset').onclick=()=>{photos.splice(0).forEach(p=>URL.revokeObjectURL(p.url));refresh()};
 $('photos').onchange=async e=>{
@@ -186,6 +247,7 @@ async function run(save){
     if($('music').value!=='none'){
       source=audio.createBufferSource();
       source.buffer=$('music').value==='own'?custom:(track??=score());
+      if(!custom || source.buffer===track)source.playbackRate.value=30*35*.5/535;
       source.loop=true;
       const gain=audio.createGain();source.connect(gain);gain.connect(audio.destination);
       gain.gain.setValueAtTime(.8,audio.currentTime+Math.max(0,duration()-time-1.4));
@@ -217,7 +279,7 @@ async function run(save){
       recorder.start();
     }else lock(false);
     start=audio.currentTime-time;
-    if(source)source.start(0,time%source.buffer.duration);
+    if(source)source.start(0,(time*source.playbackRate.value)%source.buffer.duration);
     playing=true;$('play').textContent='Ⅱ';$('play').ariaLabel='暫停';tick();
   }catch{
     if(recorder?.state==='recording')recorder.stop();
@@ -236,7 +298,4 @@ document.addEventListener('visibilitychange',()=>{
 $('play').onclick=$('screen').onclick=()=>run(false);
 $('save').onclick=()=>run(true);
 $('seek').oninput=e=>{stop();time=Number(e.target.value);draw()};
-lock(true);
-Promise.all(Array.from({length:12},async(_,i)=>{
-  const img=new Image();img.src=`assets/${i}.jpg`;await img.decode();return {img,url:img.src};
-})).then(images=>demo.push(...images)).finally(()=>{refresh();lock(false)});
+refresh();

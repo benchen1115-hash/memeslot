@@ -31,9 +31,13 @@ em{font-family:Georgia,serif}
 #pick,#save{display:block;width:100%;font-weight:bold;padding:16px;border-radius:10px;margin:10px 0}
 #pick{border:1px dashed var(--pink);color:var(--pink);background:#ffeef4}
 #save{background:#161515;color:white}
-label{display:block;font-weight:bold;margin:18px 0}
+label{display:block;font-weight:bold;margin:14px 0}
+summary{color:var(--pink);cursor:pointer;font-weight:bold;font-size:14px}
+textarea{box-sizing:border-box;width:100%;font:14px/1.5 monospace;padding:10px;border:1px solid #dedad6;border-radius:9px;resize:vertical}
+#strip button{height:58px}
 label input,select{width:100%;background:white;border:1px solid #dedad6;padding:12px;border-radius:9px;margin-top:7px;font-weight:normal;cursor:auto}
 @media(min-width:860px){
  main{grid-template-columns:minmax(0,1.8fr) minmax(340px,1fr);gap:5%;margin-top:60px}
  header{height:84px}
+ main>section:first-child{position:sticky;top:20px;align-self:start}
 }
