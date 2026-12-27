@@ -51,9 +51,15 @@ export function drawMonths(g,list,time,first,language){
     const m=monthAt(first,i);
     g.fillStyle='#fffaf1';g.textAlign='center';
     g.globalAlpha=1-smooth(dim*2);
-    g.font=`italic ${40+focus*32}px Georgia,serif`;
     const label=language==='zh'?'一 二 三 四 五 六 七 八 九 十 十一 十二'.split(' ')[m-1]+'月':english[m-1];
-    g.fillText(label,w/2,h-44-32*focus,w-24);
+    let size=40+focus*32;
+    g.font=`italic ${size}px Georgia,serif`;
+    const room=w-24,measured=g.measureText(label).width;
+    if(measured>room){
+      size=Math.max(20,size*room/measured);
+      g.font=`italic ${size}px Georgia,serif`;
+    }
+    g.fillText(label,w/2,h-44-32*focus);
     g.globalAlpha=smooth(dim*2-1)*.82;
     g.font='18px monospace';
     g.fillText(String(m).padStart(2,'0'),w/2,h-42);

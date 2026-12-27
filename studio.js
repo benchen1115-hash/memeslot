@@ -119,8 +119,16 @@ function cover(img,x,y,w,h,z){
 function rect(color,x=0,y=0,w=1280,h=720){
   g.fillStyle=color;g.fillRect(x,y,w,h);
 }
+// Shrink the point size instead of squeezing glyph widths when text runs long.
+function fit(text,font,width,min=18){
+  g.font=font;
+  const measured=g.measureText(text).width;
+  if(measured<=width)return font;
+  const size=parseFloat(font.match(/[\d.]+px/)?.[0]??width);
+  return font.replace(/[\d.]+px/,`${Math.max(min,size*width/measured)}px`);
+}
 function type(text,x,y,font,color,width=1200){
-  g.textAlign='center';g.fillStyle=color;g.font=font;g.fillText(text,x,y,width);
+  g.textAlign='center';g.fillStyle=color;g.font=fit(text,font,width);g.fillText(text,x,y);
 }
 function shot(index,x,y,w,h,zoom=1){
   const list=items(),item=list[(index%list.length+list.length)%list.length];

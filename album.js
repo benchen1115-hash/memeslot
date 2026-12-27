@@ -46,8 +46,17 @@ function sleeve(g,cover,t,title,subtitle){
   photo(g,cover,118,558,164,164,4);
   g.strokeStyle='#ffffff40';g.strokeRect(119,559,162,162);
   g.textAlign='center';g.fillStyle=ink;
-  g.font='bold 50px Georgia,serif';g.fillText(title,468,subtitle?597:620,252);
-  g.font='italic 34px Georgia,serif';g.fillText(subtitle,468,title?640:620,242);
+  // Shrink rather than horizontally compress long titles. Widths stay inside
+  // the sleeve: centre 468, panel edge 630, cover ends at 282.
+  const fit=(text,font,width,floor)=>{
+    g.font=font;
+    const w=g.measureText(text).width;
+    if(w<=width)return font;
+    const size=parseFloat(font.match(/[\d.]+px/)[0]);
+    return font.replace(/[\d.]+px/,`${Math.max(floor,size*width/w)}px`);
+  };
+  g.font=fit(title,'bold 50px Georgia,serif',300,16);g.fillText(title,468,subtitle?597:620);
+  g.font=fit(subtitle,'italic 34px Georgia,serif',290,14);g.fillText(subtitle,468,title?640:620);
   g.fillStyle='#ffffff45';g.fillRect(353,661,230,2);
   g.fillStyle=ink;g.fillRect(353,661,t*230,2);disc(g,353+t*230,662,3,ink);
   arrow(g,400,696,12,-1);arrow(g,536,696,12);
