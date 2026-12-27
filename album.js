@@ -1,7 +1,7 @@
 // Composition reference: @whimsyyworkss, IG DN7sah3E2a2 (cover only).
 // Motion is original. A full cycle returns to precisely the opening arrangement.
 export const album={
-  id:'mixtape',name:'時光唱片・試映',title:'Memory Mix',vertical:true,lead:0,count:12,length:15,
+  id:'mixtape',name:'時光唱片',title:'Memory Mix',vertical:true,lead:0,count:12,length:15,
   colors:['#bb6743','#f2cc94','#94837c','#304644','#7e928a','#344258','#e6b47a','#5d4334','#ac3736','#3d4c60','#dd8f68','#ccb6a0'],
   desc:'三欄照片朝不同方向捲動，繞一圈回到開頭。建議用 12 張直式照片，風景和人物交錯排列。',
   song:'august — Taylor Swift'
@@ -13,7 +13,7 @@ function photo(g,item,x,y,w,h,r){
   if(item.img){
     const image=item.img,scale=Math.max(w/image.width,h/image.height);
     const sw=w/scale,sh=h/scale;
-    g.drawImage(image,(image.width-sw)/2,(image.height-sh)*.42,sw,sh,x,y,w,h);
+    g.drawImage(image,(image.width-sw)*(image.fx??.5),(image.height-sh)*(image.fy??.5),sw,sh,x,y,w,h);
   }else{
     g.fillStyle=item.color;g.fillRect(x,y,w,h);
   }

@@ -2,21 +2,44 @@
 <html lang="zh-Hant">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>2026 Recap · MemeSlot</title>
-<link rel="stylesheet" href="studio.css?v=months1">
-<header><strong><i>▶</i> MemeSlot</strong></header>
-<nav id="templates" aria-label="選擇剪輯模板"></nav>
-<main>
- <section>
+<title>MemeSlot｜照片剪輯模板</title>
+<meta name="description" content="選一款影片模板，放入照片，自動剪成年度回顧、旅行明信片或直式 Reels。免登入，在裝置上完成。">
+<meta name="theme-color" content="#f8f7f2">
+<link rel="stylesheet" href="studio.css?v=collection">
+<header><button id="home" aria-label="MemeSlot 首頁"><svg viewBox="0 0 36 36" width="32" height="32" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#db3844"/><path d="M7 10v16l10-8zm11 0v16l11-8z" fill="#fff8ee"/></svg>MemeSlot</button>
+<button id="help">如何製作 <span>?</span></button></header>
+<dialog id="guide">
+ <button id="closeGuide" aria-label="關閉">×</button><h2>如何製作影片？</h2>
+ <ol><li>點封面開啟模板，按播放鍵試看色塊示範。</li><li>選取照片，點兩張可以交換順序。半年拾光需要六張，其他模板會依照片數調整節奏。</li><li>調整取景和配樂。若打算用 IG 音樂，保留靜音即可。</li><li>按「生成並下載影片」，保持分頁開啟直到完成。下載後，到 IG 選取成品。</li></ol>
+ <p>照片只在本機處理。離開或重新整理網頁前，記得下載作品。</p>
+</dialog>
+<div id="library">
+ <div class="intro"><div><small>MEMESLOT　/　FILM COLLECTION</small>
+ <h1>照片剪成<span>一部短片。</span></h1></div>
+ <p>挑選模板，放入照片。<br>自動安排分鏡與轉場，直接下載。</p></div>
+ <div class="browse"><nav id="filters" aria-label="篩選模板">
+ <button data-filter="all" aria-pressed="true">全部</button>
+ <button data-filter="portrait">直式 9:16</button>
+ <button data-filter="landscape">橫式 16:9</button>
+ <button data-filter="saved">我的收藏</button>
+ </nav><span id="total"></span></div>
+ <div id="templates"></div>
+ <p id="empty" hidden>還沒有收藏。點模板右上角的愛心，就能存到這裡。</p>
+ <footer>MemeSlot　/　照片只在你的裝置處理</footer>
+</div>
+<div id="bar" hidden><button id="back">←　模板庫</button><div><button id="star">收藏</button><button id="copy">複製模板連結</button></div></div>
+<main hidden>
+ <section class="viewer">
   <div class="row"><small id="chapter"></small><span id="badge">色塊示範</span></div>
   <button id="screen" aria-label="播放或暫停"><canvas width="1280" height="720"></canvas></button>
   <div class="row controls"><button id="play" aria-label="播放">▶</button><input type="range" min="0" max="29" step=".01" value="0" id="seek" aria-label="影片進度"><output id="clock"></output></div>
+  <div id="mobileUpload"></div>
   <div id="strip"></div>
   <p id="hint"></p>
   <div id="framing" hidden>
     <label>水平取景<input id="fx" type="range" min="0" max="100"></label>
     <label>垂直取景<input id="fy" type="range" min="0" max="100"></label>
-    <button id="overview">查看完整拼圖</button>
+    <button id="overview">從頭預覽</button>
   </div>
  </section>
  <section class="editor">
@@ -27,9 +50,11 @@
     <label>起始月份<select id="firstMonth"></select></label>
     <label>月份文字<select id="monthLanguage"><option value="en">January · February</option><option value="zh">一月 · 二月</option></select></label>
   </div>
-  <input hidden id="photos" type="file" multiple accept="image/*">
-  <button id="pick">＋　一次選取照片</button>
-  <div class="row"><span id="count"></span><button id="reset">清空重選</button></div>
+  <div id="desktopUpload"><div id="upload">
+    <input hidden id="photos" type="file" multiple accept="image/*">
+    <button id="pick">＋　一次選取照片</button>
+    <div class="row"><span id="count"></span><button id="reset">清空重選</button></div>
+  </div></div>
   <div id="creditPanel">
   <label>製作人署名<input id="author" maxlength="26" value="@YourName"></label>
   <label>特別感謝<input id="ending" maxlength="40" value="謝謝一起走過這一年的你"></label>
@@ -114,8 +139,9 @@ WELCOME 2027
   <button id="save">↓　生成並下載影片</button>
   <a hidden id="again">再次下載 ↓</a>
   <p id="recommend">推薦配樂：<b>End of Beginning — Djo</b><br>下載後，在 IG Reels 選取影片，點「音樂」搜尋歌名即可加入。</p>
-  <p>照片只在你的裝置處理。</p>
+  <p>照片只在你的裝置處理。離開網頁前請先下載影片。</p>
  </section>
 </main>
-<script type="module" src="studio.js?v=months1"></script>
+<div id="toast" role="status" hidden></div>
+<script type="module" src="studio.js?v=collection"></script>
 </html>

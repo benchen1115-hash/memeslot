@@ -1,6 +1,6 @@
 // Layout reference: PicCollage, Instagram CtTEHxbpz2t. Original animated layout.
 export const months={
-  id:'months',name:'半年拾光・試映',title:'Six Months',vertical:true,lead:0,count:6,length:16,
+  id:'months',name:'半年拾光',title:'Six Months',vertical:true,lead:0,count:6,length:16,
   colors:['#40596a','#ba7056','#a59b7b','#74505c','#52604b','#c19d83'],
   desc:'每月一張，六張照片拼成半年。每一幕從原本的格子展開，最後回到同一張拼圖。',
   song:'Bloom — The Paper Kites'
@@ -35,12 +35,12 @@ function layout(time){
 export function drawMonths(g,list,time,first,language){
   g.fillStyle='#f4eee2';g.fillRect(0,0,720,1280);
   layout(time).forEach(({x,y,w,h,focus,dim},i)=>{
-    const {img,color,fx=.5,fy=.5}=list[i];
+    const {img,color}=list[i];
     g.save();g.translate(x,y);
     if(img){
       const scale=Math.max(w/img.width,h/img.height);
       const sw=w/scale,sh=h/scale;
-      g.drawImage(img,(img.width-sw)*fx,(img.height-sh)*fy,sw,sh,0,0,w,h);
+      g.drawImage(img,(img.width-sw)*(img.fx??.5),(img.height-sh)*(img.fy??.5),sw,sh,0,0,w,h);
     }else{
       g.fillStyle=color;g.fillRect(0,0,w,h);
     }

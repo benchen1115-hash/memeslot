@@ -1,14 +1,21 @@
 import {reels,createReels} from './portraits.js';
-import {album,drawAlbum} from './album.js';
-import {months,drawMonths,monthAt,moment} from './months.js';
-const requested=new URLSearchParams(location.search).get('style');
+import {album,drawAlbum} from './album.js?v=collection';
+import {months,drawMonths,monthAt,moment} from './months.js?v=collection';
+import {library} from './library.js';
 const $ = id => document.getElementById(id);
 const canvas = document.querySelector('#screen canvas'), g = canvas.getContext('2d');
+const compact=matchMedia('(max-width:859px)');
+function placeUpload(){
+  $(compact.matches?'mobileUpload':'desktopUpload').append($('upload'));
+}
+compact.addEventListener('change',placeUpload);
+placeUpload();
 const palette=['#d5c3aa','#c69c84','#20a84a','#900010','#030ea8','#8abcc5','#a55120','#675439','#16241d','#b797bc','#e2e216','#c30056'];
-const monthly=requested===months.id;
-const templates=monthly?[months]:requested==='mixtape'?[album]:[
+let monthly=false;
+const templates=[
   {id:'recap',name:'年度回顧',title:'2026 Recap',count:35,lead:10.7,length:856/30,
    desc:'用照片換掉色塊，讓今年的回憶和電影製作名單一起播放。'},
+  album,months,
   {id:'postcard',name:'旅行明信片',title:'Bon Voyage',count:12,lead:3,length:21,
    desc:'風景照一張張疊上桌面，最後定格在你寫的明信片上。建議使用橫式照片。',song:'Sunset Lover — Petit Biscuit'},
   ...reels
@@ -106,7 +113,7 @@ function cover(img,x,y,w,h,z){
   const scale=Math.max(w/img.width,h/img.height)*z;
   g.save();
   g.beginPath();g.rect(x,y,w,h);g.clip();
-  g.drawImage(img,x+(w-img.width*scale)/2,y+(h-img.height*scale)/2,img.width*scale,img.height*scale);
+  g.drawImage(img,x+(w-img.width*scale)*(img.fx??.5),y+(h-img.height*scale)*(img.fy??.5),img.width*scale,img.height*scale);
   g.restore();
 }
 function rect(color,x=0,y=0,w=1280,h=720){
@@ -175,7 +182,7 @@ function draw(){
       if(img.width<img.height){
         g.fillStyle='#0009';g.fillRect(0,0,1280,720);
         const w=720*img.width/img.height;
-        g.drawImage(img,(840-w)/2,0,w,720);
+        g.drawImage(img,(840-w)*(img.fx??.5),0,w,720);
       }
     }else{g.fillStyle=color;g.fillRect(0,0,1280,720)}
     if(template.id==='recap')credits();
@@ -192,6 +199,14 @@ function monthPick(i){
   targetSlot=i;
   $('photos').multiple=i<0;
   $('photos').click();
+}
+function framePhoto(item){
+  $('framing').hidden=false;
+  for(const axis of ['fx','fy']){
+    const input=$(axis);
+    input.value=100*(item.img[axis]??.5);
+    input.oninput=()=>{stop();invalidate();item.img[axis]=Number(input.value)/100;draw()};
+  }
 }
 function refreshMonths(){
   const count=slots.filter(Boolean).length;
@@ -219,12 +234,7 @@ function refreshMonths(){
       selected=i;time=moment(i);b.classList.add('selected');
       $('hint').innerHTML=`${m} 月　<button>更換照片</button>　或點其他照片交換`;
       $('hint').querySelector('button').onclick=()=>monthPick(i);
-      $('framing').hidden=false;
-      for(const axis of ['fx','fy']){
-        const input=$(axis);
-        input.value=100*(slots[i][axis]??.5);
-        input.oninput=()=>{stop();invalidate();slots[i][axis]=Number(input.value)/100;draw()};
-      }
+      framePhoto(slots[i]);
       draw();
     };
     $('strip').append(b);
@@ -237,6 +247,10 @@ $('monthLanguage').onchange=()=>{invalidate();draw()};
 function refresh(){
   stop();invalidate();time=0;selected=-1;
   $('seek').max=duration();
+  $('framing').hidden=true;
+  $('strip').classList.toggle('months',monthly);
+  $('photos').multiple=true;
+  targetSlot=-1;
   if(monthly)return refreshMonths();
   $('badge').hidden=!!photos.length;
   $('count').textContent=photos.length?`已選 ${photos.length} / 80 張`:`建議 ${template.count} 張 · 最多 80 張`;
@@ -252,6 +266,7 @@ function refresh(){
     b.innerHTML=`<b>${String(i+1).padStart(2,'0')}</b>`;
     b.onclick=()=>{
       stop();
+      if(selected===i && photos.length){refresh();return}
       if(selected>=0 && selected!==i && photos.length){
         [photos[i],photos[selected]]=[photos[selected],photos[i]];refresh();return;
       }
@@ -259,6 +274,7 @@ function refresh(){
       selected=i;b.classList.add('selected');
       time=template===album?cut(i):cut(i)+(cut(i+1)-cut(i))*(template.id==='still'?.77:.5);draw();
       if(photos.length){
+        framePhoto(photos[i]);
         $('hint').innerHTML=`第 ${i+1} 張　<button>移除照片</button>　或選另一張交換位置`;
         $('hint').querySelector('button').onclick=()=>{
           URL.revokeObjectURL(photos.splice(i,1)[0].url);refresh();
@@ -287,8 +303,10 @@ for(const id of ['author','ending','credits']){
 }
 $('pick').onclick=()=>monthly?monthPick(-1):$('photos').click();
 $('reset').onclick=()=>{
-  slots.forEach(p=>{if(p)URL.revokeObjectURL(p.url)});slots.fill(null);
-  photos.splice(0).forEach(p=>URL.revokeObjectURL(p.url));refresh();
+  if(monthly){
+    slots.forEach(p=>{if(p)URL.revokeObjectURL(p.url)});slots.fill(null);
+  }else photos.splice(0).forEach(p=>URL.revokeObjectURL(p.url));
+  refresh();
 };
 $('photos').onchange=async e=>{
   const files=[...e.target.files];e.target.value='';
@@ -433,6 +451,7 @@ function sample(t){
 }
 function choose(next){
   if(busy)return;
+  monthly=next===months;
   template=next;
   sizeCanvas();
   $('screen').classList.toggle('vertical',!!next.vertical);
@@ -443,10 +462,7 @@ function choose(next){
   $('albumPanel').hidden=next!==album;
   $('monthsPanel').hidden=!monthly;
   lines=creditLines();
-  const n=templates.indexOf(next);
-  [...$('templates').children].forEach((button,i)=>button.setAttribute('aria-pressed',String(i===n)));
-  $('templates').hidden=templates.length===1;
-  $('chapter').textContent=templates.length===1?next.name:`${String(n+1).padStart(2,'0')} / ${templates.length}　　${next.name}`;
+  $('chapter').textContent=next.name;
   $('spec').textContent=`${next.vertical?'9:16':'16:9'}　 /　 ${+duration().toFixed(1)} 秒　 /　 720P`;
   const [first,last]=next.title.split(' ');
   $('title').innerHTML=`${first} <em>${last}</em>`;
@@ -454,33 +470,4 @@ function choose(next){
   document.title=next.title+' · MemeSlot';
   refresh();
 }
-templates.forEach((t,i)=>{
-  const b=document.createElement('button');
-  b.innerHTML=`<canvas width="180" height="180" aria-hidden="true"></canvas><span>${t.name}<small>${t.vertical?'直':'橫'} · ${t.count}張 · ${+t.length.toFixed(1)}秒</small></span>`;
-  b.onclick=()=>{
-    if(t===template)return;
-    choose(t);
-    const url=new URL(location.href);url.searchParams.set('style',t.id);
-    history.replaceState(null,'',url);
-  };
-  $('templates').append(b);
-  template=t;sizeCanvas();time=t.id==='recap'?3:0;
-  if(monthly){
-    drawMonths(g,sample(t),0,startMonth(),'en');
-  }else if(t===album){
-    drawAlbum(g,sample(t),0,'August','Memories');
-  }else if(t.vertical){
-    demo=sample(t);
-    if(t.id==='triptych')portrait(t,2,.6,2.7);
-    else portrait(t,0,.78,1.7);
-  }
-  else if(t.id==='recap')intro();else opening();
-  const thumb=b.firstChild.getContext('2d');
-  thumb.fillStyle=t.id==='postcard'?'#154b46':'#c30056';
-  thumb.fillRect(0,0,180,180);
-  if(t.vertical)thumb.drawImage(canvas,0,280,720,720,0,0,180,180);
-  else thumb.drawImage(canvas,0,39,180,102);
-});
-choose(templates.find(t=>t.id===requested)??templates[0]);
-const active=$('templates').querySelector('[aria-pressed=true]');
-$('templates').scrollLeft=active.offsetLeft-18;
+library(templates,{choose,stop,locked:()=>busy});
