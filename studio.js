@@ -1,8 +1,10 @@
 import {reels,createReels} from './portraits.js';
+import {album,drawAlbum} from './album.js';
+const requested=new URLSearchParams(location.search).get('style');
 const $ = id => document.getElementById(id);
 const canvas = document.querySelector('#screen canvas'), g = canvas.getContext('2d');
 const palette=['#d5c3aa','#c69c84','#20a84a','#900010','#030ea8','#8abcc5','#a55120','#675439','#16241d','#b797bc','#e2e216','#c30056'];
-const templates=[
+const templates=requested==='mixtape'?[album]:[
   {id:'recap',name:'年度回顧',title:'2026 Recap',count:35,lead:10.7,length:856/30,
    desc:'用照片換掉色塊，讓今年的回憶和電影製作名單一起播放。'},
   {id:'postcard',name:'旅行明信片',title:'Bon Voyage',count:12,lead:3,length:21,
@@ -19,6 +21,7 @@ const duration = () => template.length;
 const frames=[321,337,352,367,382,397,413,428,443,458,474,489,504,520,535,550,565,581,596,611,626,642,656,672,687,703,718,733,748,764,779,794,809,825,840,856];
 function cut(index){
   const n=items().length;
+  if(template===album)return duration()*Math.floor(index/3)/Math.ceil(n/3);
   if(template.id==='triptych'){
     if(index===n)return duration();
     const page=Math.floor(index/3), span=duration()/Math.ceil(n/3);
@@ -152,7 +155,9 @@ function draw(){
     let i=0;
     while(i+1<list.length && time>=cut(i+1))i++;
     const {img,color}=list[i];
-    if(template.vertical){
+    if(template===album){
+      drawAlbum(g,items(),time/duration(),$('album').value.trim(),$('subtitle').value.trim());
+    }else if(template.vertical){
       portrait(template,i,clamp((time-cut(i))/(cut(i+1)-cut(i))),time);
     }else if(template.id!=='recap'){
       montage(i,clamp((time-cut(i))/(cut(i+1)-cut(i))));
@@ -178,7 +183,7 @@ function refresh(){
   stop();invalidate();time=0;selected=-1;
   $('seek').max=duration();
   $('badge').hidden=!!photos.length;
-  $('count').textContent=photos.length?`已選 ${photos.length} / 80 張`:`建議 ${template.count} 張，與範例同步 · 最多 80 張`;
+  $('count').textContent=photos.length?`已選 ${photos.length} / 80 張`:`建議 ${template.count} 張 · 最多 80 張`;
   $('strip').scrollLeft=0;
   $('reset').hidden=!photos.length;
   $('pick').textContent=photos.length?'＋　加入更多照片':'＋　一次選取照片';
@@ -196,7 +201,7 @@ function refresh(){
       }
       $('strip').children[selected]?.classList.remove('selected');
       selected=i;b.classList.add('selected');
-      time=cut(i)+(cut(i+1)-cut(i))*(template.id==='still'?.77:.5);draw();
+      time=template===album?cut(i):cut(i)+(cut(i+1)-cut(i))*(template.id==='still'?.77:.5);draw();
       if(photos.length){
         $('hint').innerHTML=`第 ${i+1} 張　<button>移除照片</button>　或選另一張交換位置`;
         $('hint').querySelector('button').onclick=()=>{
@@ -345,6 +350,7 @@ $('play').onclick=$('screen').onclick=()=>run(false);
 $('save').onclick=()=>run(true);
 $('seek').oninput=e=>{stop();time=Number(e.target.value);draw()};
 $('caption').oninput=()=>{invalidate();draw()};
+for(const id of ['album','subtitle'])$(id).oninput=()=>{invalidate();draw()};
 function sample(t){
   const colors=t.colors??palette;
   return Array.from({length:t.count},(_,i)=>({color:colors[i%colors.length]}));
@@ -358,10 +364,12 @@ function choose(next){
   demo=sample(next);
   $('creditPanel').hidden=next.id!=='recap';
   $('captionPanel').hidden=next.id!=='postcard';
+  $('albumPanel').hidden=next!==album;
   lines=creditLines();
   const n=templates.indexOf(next);
   [...$('templates').children].forEach((button,i)=>button.setAttribute('aria-pressed',String(i===n)));
-  $('chapter').textContent=`${String(n+1).padStart(2,'0')} / ${templates.length}　　${next.name}`;
+  $('templates').hidden=next===album;
+  $('chapter').textContent=next===album?next.name:`${String(n+1).padStart(2,'0')} / ${templates.length}　　${next.name}`;
   $('spec').textContent=`${next.vertical?'9:16':'16:9'}　 /　 ${+duration().toFixed(1)} 秒　 /　 720P`;
   const [first,last]=next.title.split(' ');
   $('title').innerHTML=`${first} <em>${last}</em>`;
@@ -380,7 +388,9 @@ templates.forEach((t,i)=>{
   };
   $('templates').append(b);
   template=t;sizeCanvas();time=t.id==='recap'?3:0;
-  if(t.vertical){
+  if(t===album){
+    drawAlbum(g,sample(t),0,'August','Memories');
+  }else if(t.vertical){
     demo=sample(t);
     if(t.id==='triptych')portrait(t,2,.6,2.7);
     else portrait(t,0,.78,1.7);
@@ -392,7 +402,6 @@ templates.forEach((t,i)=>{
   if(t.vertical)thumb.drawImage(canvas,0,280,720,720,0,0,180,180);
   else thumb.drawImage(canvas,0,39,180,102);
 });
-const requested=new URLSearchParams(location.search).get('style');
 choose(templates.find(t=>t.id===requested)??templates[0]);
 const active=$('templates').querySelector('[aria-pressed=true]');
 $('templates').scrollLeft=active.offsetLeft-18;
