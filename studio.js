@@ -1,7 +1,9 @@
+import {reels,createReels} from './reels.js';
 const $ = id => document.getElementById(id);
 const canvas = document.querySelector('#screen canvas'), g = canvas.getContext('2d');
 const palette=['#d5c3aa','#c69c84','#20a84a','#900010','#030ea8','#8abcc5','#a55120','#675439','#16241d','#b797bc','#e2e216','#c30056'];
 const templates=[
+  ...reels,
   {id:'recap',name:'年度回顧',title:'2026 Recap',count:35,lead:10.7,length:856/30,
    desc:'用照片換掉色塊，讓今年的回憶和電影製作名單一起播放。'},
   {id:'postcard',name:'旅行明信片',title:'Bon Voyage',count:12,lead:3,length:21,
@@ -57,6 +59,21 @@ function credits(){
     g.fillText(row,1074,base,380);
   });
 }
+const lowerShade=g.createLinearGradient(0,840,0,1280);
+lowerShade.addColorStop(0,'#0000');lowerShade.addColorStop(.45,'#000c');lowerShade.addColorStop(1,'#000e');
+function lowerCredits(){
+  rect(lowerShade,0,840,720,440);
+  const p=clamp((time-template.lead)/(duration()-template.lead));
+  const y=1230-p*(185+lines.length*23);
+  g.save();g.beginPath();g.rect(0,940,720,290);g.clip();
+  lines.forEach(({row,title},i)=>{
+    const base=y+i*23;
+    if(base<940||base>1260)return;
+    g.globalAlpha=clamp((base-940)/52)*clamp((1240-base)/45);
+    type(row,360,base,title?'bold 23px Arial':'20px Arial',title?'#ffda65':'white',620);
+  });
+  g.restore();
+}
 function intro(){
   g.textAlign='left';
   if(time>=260/30){
@@ -108,6 +125,11 @@ function shot(index,x,y,w,h,zoom=1){
   else rect(item.color,x,y,w,h);
 }
 const ease=x=>1-(1-clamp(x))**3;
+const portrait=createReels({g,rect,type,shot,ease});
+function sizeCanvas(){
+  canvas.width=template.vertical?720:1280;
+  canvas.height=template.vertical?1280:720;
+}
 function opening(){
   const p=time/template.lead;
   if(template.id==='postcard'){
@@ -182,13 +204,17 @@ function draw(){
   const list=items(), total=duration();
   if(!list.length)return;
   if(time<cut(0)){
-    if(template.id==='recap')intro();
+    if(template.vertical)portrait.heading(template,time);
+    else if(template.id==='recap')intro();
     else opening();
   }else{
     let i=0;
     while(i+1<list.length && time>=cut(i+1))i++;
     const {img,color}=list[i];
-    if(template.id!=='recap'){
+    if(template.vertical){
+      portrait.montage(template,i,clamp((time-cut(i))/(cut(i+1)-cut(i))),time);
+      lowerCredits();
+    }else if(template.id!=='recap'){
       montage(i,clamp((time-cut(i))/(cut(i+1)-cut(i))));
     }else if(img){
       cover(img,0,0,1280,720,1);
@@ -200,7 +226,7 @@ function draw(){
     }else{g.fillStyle=color;g.fillRect(0,0,1280,720)}
     if(template.id==='recap')credits();
   }
-  g.font='bold 20px Arial';g.textAlign='left';g.fillStyle='#ffffff88';g.fillText('MemeSlot',24,690);
+  g.font='bold 20px Arial';g.textAlign='left';g.fillStyle='#ffffff88';g.fillText('MemeSlot',24,canvas.height-30);
   $('seek').value=time;
   $('clock').textContent=`${stamp(time)} / ${stamp(total)}`;
 }
@@ -252,7 +278,8 @@ for(const id of ['author','ending','credits']){
     if(!playing){
       const index=id==='credits'?$('credits').value.slice(0,$('credits').selectionStart).split('\n').length-1:
         lines.findIndex(l=>l.row.includes($(id).value.slice(0,10)));
-      time=cut(0)+(duration()-cut(0))*clamp((366+16*Math.max(0,index))/(530+16*lines.length));
+      const position=template.vertical?(145+23*Math.max(0,index))/(185+23*lines.length):(366+16*Math.max(0,index))/(530+16*lines.length);
+      time=cut(0)+(duration()-cut(0))*clamp(position);
     }
     draw();
   };
@@ -353,7 +380,7 @@ async function run(save){
         const ext=mime.includes('mp4')?'mp4':'webm';
         result=URL.createObjectURL(new Blob(chunks,{type:`video/${ext}`}));
         const link=$('again');link.href=result;link.download=`MemeSlot-${template.id}.${ext}`;link.hidden=false;link.click();
-        $('notice').textContent=`影片已完成 · ${ext.toUpperCase()}，1280 × 720`;
+        $('notice').textContent=`影片已完成 · ${ext.toUpperCase()}，${canvas.width} × ${canvas.height}`;
       };
       recorder.start();
     }else lock(false);
@@ -383,6 +410,9 @@ function choose(next){
   if(busy)return;
   if(demo.length)drafts.set(template.id,{credits:$('credits').value,ending:$('ending').value});
   template=next;
+  sizeCanvas();
+  $('screen').classList.toggle('vertical',!!next.vertical);
+  $('recommend').querySelector('b').textContent=next.song??'End of Beginning — Djo';
   demo=Array.from({length:next.count},(_,i)=>({color:palette[i%palette.length]}));
   const draft=drafts.get(next.id);
   $('credits').value=draft?.credits??(next.story?original
@@ -393,8 +423,8 @@ function choose(next){
   lines=creditLines();
   const n=templates.indexOf(next);
   [...$('templates').children].forEach((button,i)=>button.setAttribute('aria-pressed',String(i===n)));
-  $('chapter').textContent=`0${n+1} / 04　　${next.name}`;
-  $('spec').textContent=`16:9　 /　 ${+duration().toFixed(1)} 秒　 /　 720P`;
+  $('chapter').textContent=`${String(n+1).padStart(2,'0')} / ${templates.length}　　${next.name}`;
+  $('spec').textContent=`${next.vertical?'9:16':'16:9'}　 /　 ${+duration().toFixed(1)} 秒　 /　 720P`;
   const [first,last]=next.title.split(' ');
   $('title').innerHTML=`${first} <em>${last}</em>`;
   $('description').textContent=next.desc;
@@ -403,7 +433,7 @@ function choose(next){
 }
 templates.forEach((t,i)=>{
   const b=document.createElement('button');
-  b.innerHTML=`<canvas width="256" height="144" aria-hidden="true"></canvas><span>${t.name}<small>${t.count}張 · ${+t.length.toFixed(1)}秒</small></span>`;
+  b.innerHTML=`<canvas width="180" height="180" aria-hidden="true"></canvas><span>${t.name}<small>${t.vertical?'直':'橫'} · ${t.count}張 · ${+t.length.toFixed(1)}秒</small></span>`;
   b.onclick=()=>{
     if(t===template)return;
     choose(t);
@@ -411,9 +441,12 @@ templates.forEach((t,i)=>{
     history.replaceState(null,'',url);
   };
   $('templates').append(b);
-  template=t;time=i===0?3:0;
-  if(i===0)intro();else opening();
-  b.firstChild.getContext('2d').drawImage(canvas,0,0,256,144);
+  template=t;sizeCanvas();time=t.id==='recap'?3:0;
+  if(t.vertical)portrait.heading(t,time);
+  else if(t.id==='recap')intro();else opening();
+  b.firstChild.getContext('2d').drawImage(canvas,t.vertical?0:280,t.vertical?280:0,720,720,0,0,180,180);
 });
 const requested=new URLSearchParams(location.search).get('style');
 choose(templates.find(t=>t.id===requested)??templates[0]);
+const active=$('templates').querySelector('[aria-pressed=true]');
+$('templates').scrollLeft=active.offsetLeft-18;
