@@ -36,8 +36,16 @@ summary{color:var(--pink);cursor:pointer;font-weight:bold;font-size:14px}
 textarea{box-sizing:border-box;width:100%;font:14px/1.5 monospace;padding:10px;border:1px solid #dedad6;border-radius:9px;resize:vertical}
 #strip button{height:58px}
 label input,select{width:100%;background:white;border:1px solid #dedad6;padding:12px;border-radius:9px;margin-top:7px;font-weight:normal;cursor:auto}
+#templates{max-width:1200px;margin:18px auto 0;padding:0 18px;display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+#templates button{background:white;display:flex;align-items:center;gap:9px;padding:7px;border:1px solid #dfdcd7;border-radius:10px;text-align:left;font-size:13px;font-weight:bold}
+#templates button[aria-pressed=true]{border-color:var(--pink);box-shadow:0 0 0 1px var(--pink)}
+#templates small{display:block;font-size:11px;color:#716b66;letter-spacing:0;margin-top:4px}
+#templates canvas{width:32%;border-radius:5px}
+@media(min-width:700px){#templates{grid-template-columns:repeat(4,1fr)}}
 @media(min-width:860px){
- main{grid-template-columns:minmax(0,1.8fr) minmax(340px,1fr);gap:5%;margin-top:60px}
+ main{grid-template-columns:minmax(0,1.8fr) minmax(340px,1fr);gap:5%;margin-top:32px}
+ #templates button{font-size:15px;padding:10px;gap:12px}
+ #templates canvas{width:39%}
  header{height:84px}
  main>section:first-child{position:sticky;top:20px;align-self:start}
 }

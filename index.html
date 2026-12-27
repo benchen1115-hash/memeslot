@@ -3,20 +3,21 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>2026 Recap · MemeSlot</title>
-<link rel="stylesheet" href="studio.css?v=credits">
+<link rel="stylesheet" href="studio.css?v=cuts">
 <header><strong><i>▶</i> MemeSlot</strong></header>
+<nav id="templates" aria-label="選擇剪輯模板"></nav>
 <main>
  <section>
-  <div class="row"><small>01 / 01　　YEAR IN REVIEW</small><span id="badge">色塊示範</span></div>
+  <div class="row"><small id="chapter"></small><span id="badge">色塊示範</span></div>
   <button id="screen" aria-label="播放或暫停"><canvas width="1280" height="720"></canvas></button>
   <div class="row controls"><button id="play" aria-label="播放">▶</button><input type="range" min="0" max="29" step=".01" value="0" id="seek" aria-label="影片進度"><output id="clock"></output></div>
   <div id="strip"></div>
   <p id="hint"></p>
  </section>
  <section class="editor">
-  <small>16:9　 /　 28.5 秒　 /　 720P</small>
-  <h1>2026 <em>Recap</em></h1>
-  <p>用照片換掉色塊，讓今年的回憶和電影製作名單一起播放。</p>
+  <small id="spec"></small>
+  <h1 id="title"></h1>
+  <p id="description"></p>
   <input hidden id="photos" type="file" multiple accept="image/*">
   <button id="pick">＋　一次選取照片</button>
   <div class="row"><span id="count"></span><button id="reset">清空重選</button></div>
@@ -99,5 +100,5 @@ WELCOME 2027
   <p>照片只在你的裝置處理。</p>
  </section>
 </main>
-<script type="module" src="studio.js?v=silent"></script>
+<script type="module" src="studio.js?v=cuts"></script>
 </html>

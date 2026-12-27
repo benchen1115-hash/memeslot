@@ -1,15 +1,27 @@
 const $ = id => document.getElementById(id);
-const canvas = document.querySelector('canvas'), g = canvas.getContext('2d');
+const canvas = document.querySelector('#screen canvas'), g = canvas.getContext('2d');
 const palette=['#d5c3aa','#c69c84','#20a84a','#900010','#030ea8','#8abcc5','#a55120','#675439','#16241d','#b797bc','#e2e216','#c30056'];
-const demo=Array.from({length:35},(_,i)=>({color:palette[i%palette.length]})), photos=[];
+const templates=[
+  {id:'recap',name:'年度回顧',title:'2026 Recap',count:35,lead:10.7,length:856/30,
+   desc:'用照片換掉色塊，讓今年的回憶和電影製作名單一起播放。'},
+  {id:'postcard',name:'旅行明信片',title:'Bon Voyage',count:12,lead:3,length:21,
+   desc:'一站一張明信片，沿途風景依序疊上桌面。橫式照片最適合這款。',thanks:'謝謝你陪我看過沿途的風景',story:'The tickets we kept, the maps we lost.\\nThe streets we took by mistake\\nand the places we still dream about.',end:'UNTIL THE NEXT TRIP'},
+  {id:'duet',name:'雙人分鏡',title:'Us Together',count:20,lead:2,length:17,
+   desc:'兩張直式照片一組，左右交替滑入。照順序放入兩個人的照片，就能讓你們同框。',thanks:'獻給每一次同框的我們',story:'Two different points of view.\\nOne story we made together.\\nHere is to the little things we share.',end:'TO BE CONTINUED'},
+  {id:'film',name:'復古底片',title:'After Hours',count:24,lead:3,length:15,
+   desc:'倒數三秒，底片逐格捲動。復古齒孔、暖色漏光和右側字幕一起入鏡。',thanks:'獻給那些沒捨得刪掉的瞬間',story:'A roll of film after midnight.\\nStreetlights, blurry faces,\\nand a few frames we almost forgot.',end:'END OF ROLL'}
+];
+let template=templates[0], demo=[];
+const photos=[];
 let selected = -1, time = 0, playing = false, busy = false;
 let audio, custom, source, start, raf, recorder, stream, result, previousMusic = 'none';
 const items = () => photos.length ? photos : demo;
-const duration = () => 856/30;
+const duration = () => template.length;
 // Frame boundaries measured at 30 fps, including the end sentinel.
 const frames=[321,337,352,367,382,397,413,428,443,458,474,489,504,520,535,550,565,581,596,611,626,642,656,672,687,703,718,733,748,764,779,794,809,825,840,856];
 function cut(index){
   const n=items().length;
+  if(template.id!=='recap')return template.lead+(duration()-template.lead)*index/n;
   return n<=35?frames[Math.round(index*35/n)]/30:(321+Math.round(index*535/n))/30;
 }
 const clamp = n => Math.max(0,Math.min(1,n));
@@ -84,16 +96,101 @@ function cover(img,x,y,w,h,z){
   g.drawImage(img,x+(w-img.width*scale)/2,y+(h-img.height*scale)/2,img.width*scale,img.height*scale);
   g.restore();
 }
+function rect(color,x=0,y=0,w=1280,h=720){
+  g.fillStyle=color;g.fillRect(x,y,w,h);
+}
+function type(text,x,y,font,color,width=1200){
+  g.textAlign='center';g.fillStyle=color;g.font=font;g.fillText(text,x,y,width);
+}
+function shot(index,x,y,w,h,zoom=1){
+  const list=items(),item=list[(index%list.length+list.length)%list.length];
+  if(item.img)cover(item.img,x,y,w,h,zoom);
+  else rect(item.color,x,y,w,h);
+}
+const ease=x=>1-(1-clamp(x))**3;
+function opening(){
+  const p=time/template.lead;
+  if(template.id==='postcard'){
+    rect('#154b46');
+    g.save();g.translate(640,360);g.rotate(-.055+.05*p);
+    rect('#ffefd0',-518,-255,1036,510);
+    g.strokeStyle='#b84429';g.lineWidth=4;g.setLineDash([19,11]);g.strokeRect(-492,-230,984,460);
+    type('P O S T C A R D   /   0 1',0,-116,'bold 26px monospace','#b84429');
+    type('Bon Voyage',0,43,'italic 151px Georgia','#154b46');
+    type('寄 給 遠 方 的 你',0,154,'32px Arial','#154b46');
+    g.restore();
+  }else if(template.id==='duet'){
+    const x=640+70*Math.sin(p*Math.PI*2);
+    rect('#562761');rect('#ffb3af',x,0,1280-x,720);
+    type('YOU',x-296,428,'bold 225px Arial','#ffb3af',482);
+    type('ME',x+296,428,'bold 225px Arial','#562761',482);
+    type('&',x,415,'italic 162px Georgia','#fff6df');
+    type('T W O   S I D E S   /   O N E   S T O R Y',640,594,'bold 24px monospace','#fff');
+  }else{
+    rect('#24201a');
+    g.save();g.translate(640,360);g.strokeStyle='#d9c89e';g.lineWidth=3;
+    for(const radius of [248,268]){
+      g.beginPath();g.arc(0,0,radius,0,2*Math.PI);g.stroke();
+    }
+    g.beginPath();g.moveTo(0,0);g.arc(0,0,268,-Math.PI/2,(time%1)*2*Math.PI-Math.PI/2);g.fillStyle='#bb572b99';g.fill();
+    type(3-Math.floor(time),0,112,'bold 330px Georgia','#ffedc9');
+    g.restore();
+    type('35 MM     •     AFTER HOURS',640,686,'24px monospace','#fbab50');
+  }
+}
+function montage(i,p){
+  const move=ease(p*3.5);
+  if(template.id==='postcard'){
+    rect('#154b46');
+    for(let k=Math.max(0,i-2);k<=i;k++){
+      const slide=k===i?1-move:0;
+      g.save();g.translate(449+slide*880,358-slide*140);g.rotate((k%2?1:-1)*(.046+slide*.3));
+      rect('#0003',-357,-276,744,593);rect('#fff2d6',-372,-292,744,593);
+      shot(k,-348,-268,696,473,1+.04*p);
+      type('Nº '+String(k+1).padStart(2,'0')+'   /   Bon Voyage',0,269,'italic 36px Georgia','#154b46');
+      g.restore();
+    }
+  }else if(template.id==='duet'){
+    rect('#2a152d');
+    for(let side=0;side<2;side++){
+      const x=14+side*423;
+      const next=i%2===side?i:Math.max(0,i-1);
+      g.save();g.beginPath();g.rect(x,18,410,684);g.clip();
+      if(next>=2)shot(next-2,x,18,410,684);
+      const slide=next===i?(1-move)*(side?684:-684):0;
+      shot(next,x,18+slide,410,684,1+.06*p);
+      g.restore();
+    }
+    type('&',431,396,'italic 116px Georgia','#fff2db');
+  }else{
+    rect('#15130f');
+    for(let x=18;x<870;x+=62){
+      for(const y of [20,673])rect('#e1cfa5',x,y,32,24);
+    }
+    g.save();g.beginPath();g.rect(24,68,820,580);g.clip();
+    const shift=(1-move)*608;
+    if(i)shot(i-1,24,68+shift-608,820,580);
+    shot(i,24,68+shift,820,580,1+.04*p);
+    const flare=g.createLinearGradient(24,0,400,0);
+    flare.addColorStop(0,`rgba(255,101,25,${.17+.52*(1-move)})`);flare.addColorStop(1,'transparent');
+    rect(flare,24,68,820,580);g.restore();
+    type(`KOD  35    ▶   ${String(i+1).padStart(2,'0')} A`,660,625,'bold 25px monospace','#ffbc62');
+  }
+  credits();
+}
 function draw(){
   const list=items(), total=duration();
   if(!list.length)return;
   if(time<cut(0)){
-    intro();
+    if(template.id==='recap')intro();
+    else opening();
   }else{
     let i=0;
     while(i+1<list.length && time>=cut(i+1))i++;
     const {img,color}=list[i];
-    if(img){
+    if(template.id!=='recap'){
+      montage(i,clamp((time-cut(i))/(cut(i+1)-cut(i))));
+    }else if(img){
       cover(img,0,0,1280,720,1);
       if(img.width<img.height){
         g.fillStyle='#0009';g.fillRect(0,0,1280,720);
@@ -101,7 +198,7 @@ function draw(){
         g.drawImage(img,(840-w)/2,0,w,720);
       }
     }else{g.fillStyle=color;g.fillRect(0,0,1280,720)}
-    credits();
+    if(template.id==='recap')credits();
   }
   g.font='bold 20px Arial';g.textAlign='left';g.fillStyle='#ffffff88';g.fillText('MemeSlot',24,690);
   $('seek').value=time;
@@ -115,7 +212,8 @@ function refresh(){
   stop();invalidate();time=0;selected=-1;
   $('seek').max=duration();
   $('badge').hidden=!!photos.length;
-  $('count').textContent=photos.length?`已選 ${photos.length} / 80 張`:'建議 35 張，與範例同步 · 最多 80 張';
+  $('count').textContent=photos.length?`已選 ${photos.length} / 80 張`:`建議 ${template.count} 張，與範例同步 · 最多 80 張`;
+  $('strip').scrollLeft=0;
   $('reset').hidden=!photos.length;
   $('pick').textContent=photos.length?'＋　加入更多照片':'＋　一次選取照片';
   $('hint').textContent=photos.length?'點選兩張照片交換順序。':'按 ▶ 預覽示範，或點選照片跳到對應片段。';
@@ -254,7 +352,7 @@ async function run(save){
         time=0;draw();
         const ext=mime.includes('mp4')?'mp4':'webm';
         result=URL.createObjectURL(new Blob(chunks,{type:`video/${ext}`}));
-        const link=$('again');link.href=result;link.download='MemeSlot-2026-Recap.'+ext;link.hidden=false;link.click();
+        const link=$('again');link.href=result;link.download=`MemeSlot-${template.id}.${ext}`;link.hidden=false;link.click();
         $('notice').textContent=`影片已完成 · ${ext.toUpperCase()}，1280 × 720`;
       };
       recorder.start();
@@ -279,4 +377,43 @@ document.addEventListener('visibilitychange',()=>{
 $('play').onclick=$('screen').onclick=()=>run(false);
 $('save').onclick=()=>run(true);
 $('seek').oninput=e=>{stop();time=Number(e.target.value);draw()};
-refresh();
+const original=$('credits').value;
+const drafts=new Map();
+function choose(next){
+  if(busy)return;
+  if(demo.length)drafts.set(template.id,{credits:$('credits').value,ending:$('ending').value});
+  template=next;
+  demo=Array.from({length:next.count},(_,i)=>({color:palette[i%palette.length]}));
+  const draft=drafts.get(next.id);
+  $('credits').value=draft?.credits??(next.story?original
+    .replace(/365 days[^]*?forever\./,next.story)
+    .replace('January — December 2026',next.title)
+    .replace('GOODBYE 2026\nWELCOME 2027',next.end):original);
+  $('ending').value=draft?.ending??next.thanks??$('ending').defaultValue;
+  lines=creditLines();
+  const n=templates.indexOf(next);
+  [...$('templates').children].forEach((button,i)=>button.setAttribute('aria-pressed',String(i===n)));
+  $('chapter').textContent=`0${n+1} / 04　　${next.name}`;
+  $('spec').textContent=`16:9　 /　 ${+duration().toFixed(1)} 秒　 /　 720P`;
+  const [first,last]=next.title.split(' ');
+  $('title').innerHTML=`${first} <em>${last}</em>`;
+  $('description').textContent=next.desc;
+  document.title=next.title+' · MemeSlot';
+  refresh();
+}
+templates.forEach((t,i)=>{
+  const b=document.createElement('button');
+  b.innerHTML=`<canvas width="256" height="144" aria-hidden="true"></canvas><span>${t.name}<small>${t.count}張 · ${+t.length.toFixed(1)}秒</small></span>`;
+  b.onclick=()=>{
+    if(t===template)return;
+    choose(t);
+    const url=new URL(location.href);url.searchParams.set('style',t.id);
+    history.replaceState(null,'',url);
+  };
+  $('templates').append(b);
+  template=t;time=i===0?3:0;
+  if(i===0)intro();else opening();
+  b.firstChild.getContext('2d').drawImage(canvas,0,0,256,144);
+});
+const requested=new URLSearchParams(location.search).get('style');
+choose(templates.find(t=>t.id===requested)??templates[0]);
