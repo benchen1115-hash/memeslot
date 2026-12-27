@@ -1,22 +1,22 @@
 const $ = id => document.getElementById(id);
 const canvas = document.querySelector('canvas'), g = canvas.getContext('2d');
 const demo = [], photos = [];
-const modes = [
-  {title:'2026', sub:'A YEAR IN FRAMES', step:1, ending:'謝謝一起走過這一年的你'},
-  {title:'Away', sub:'POSTCARDS FROM THE ROAD', step:1.5, ending:'下一站，繼續一起走'},
-  {title:'Fin.', sub:'A FILM BY YOU', step:2, ending:'獻給每個出現在故事裡的人'}
-];
-let mode = 0, selected = -1, time = 0, playing = false, busy = false;
+let selected = -1, time = 0, playing = false, busy = false;
 let audio, track, custom, source, start, raf, recorder, stream, result, previousMusic = 'beat';
 const items = () => photos.length ? photos : demo;
-const duration = () => 2 + items().length * modes[mode].step + 4;
+const duration = () => 29;
+// 5s leader, 40 beats (subdivide on larger albums), 4s credits.
+function cut(index){
+  const count=items().length, units=count>40?80:40;
+  return 5+20*Math.round(index*units/count)/units;
+}
 const clamp = n => Math.max(0,Math.min(1,n));
 const stamp = t => `${Math.floor(t/60)}:${String(Math.floor(t%60)).padStart(2,'0')}`;
 function text(s,y,size,font='Arial',color='#fff'){
   g.fillStyle=color;
   g.textAlign='center';
   g.font=`${size}px ${font}`;
-  g.fillText(s,360,y,650);
+  g.fillText(s,640,y,1190);
 }
 function cover(img,x,y,w,h,z){
   const scale=Math.max(w/img.width,h/img.height)*z;
@@ -26,41 +26,34 @@ function cover(img,x,y,w,h,z){
   g.restore();
 }
 function draw(){
-  const list=items(), m=modes[mode], total=duration();
+  const list=items(), total=duration();
   if(!list.length)return;
-  const p=Math.max(0,(time-2)/m.step), i=Math.min(list.length-1,Math.floor(p));
-  const end=time-total+4, intro=time<2, progress=intro?time/2:clamp(p-i);
-  const pic=list[i].img;
-  g.fillStyle='#0d0c0b';g.fillRect(0,0,720,1280);
-  if(mode===1 && !intro && end<0){
-    g.fillStyle='#efe8d8';g.fillRect(0,0,720,1280);
-    g.save();g.translate(360,620);g.rotate(i%2?.045:-.045);g.translate(-360,-620);
-    g.fillStyle='white';g.fillRect(36,145,648,960);
-    cover(pic,60,170,600,786,1+progress*.09);
-    text(`Postcard   No. ${String(i+1).padStart(2,'0')}`,1045,43,'Georgia','#241c17');
-    g.restore();
+  g.fillStyle='#d00957';g.fillRect(0,0,1280,720);
+  if(time<5){
+    const n=Math.floor(365*clamp((time-.45)/4.05)**2);
+    text(`${n}  / 365`,235,66,'Arial','#fff3df');
+    g.save();g.translate(640,0);g.scale(.68,1);g.translate(-640,0);
+    g.font='1000 315px Impact, Arial';g.fillStyle='#fff3df';
+    g.fillText(String(n).padStart(3,'0'),640,509);g.restore();
+  }else if(time>=25){
+    const t=time-25;
+    g.fillStyle='#100f0e';g.fillRect(0,0,1280,720);
+    g.globalAlpha=clamp(t*4)*clamp((4-t)*3);
+    text('365  /  365',222-10*t,42,'monospace','#ff569a');
+    text('2026 RECAP',407-10*t,156,'Impact, Arial');
+    text($('ending').value,523-10*t,48);
+    g.globalAlpha=1;
   }else{
-    const bar=mode===2?210:0;
-    cover(pic,0,bar,720,1280-bar*2,1+(i%2?1-progress:progress)*.1);
-    g.fillStyle=`rgba(12,9,4,${intro?.33:end>=0?.4+.55*clamp(end/3):.08})`;
-    g.fillRect(0,0,720,1280);
+    let i=0;
+    while(i+1<list.length && time>=cut(i+1))i++;
+    const elapsed=time-cut(i),progress=elapsed/(cut(i+1)-cut(i)),pic=list[i].img;
+    const zoom=1+.085*(i%2?1-progress:progress);
+    if(pic.width<pic.height*1.1){
+      for(let k=-1;k<=1;k++)cover(list[(i+k+list.length)%list.length].img,640-214+428*k,0,428,720,zoom);
+    }else cover(pic,0,0,1280,720,zoom);
+    g.fillStyle=`rgba(255,244,227,${.38*clamp(1-elapsed*12)})`;g.fillRect(0,0,1280,720);
   }
-  if(intro){
-    text(m.sub,482,27,'monospace');
-    text(m.title,715,220,'Georgia');
-    text(['年  度  回  顧','旅  行  日  記','我  的  電  影'][mode],815,38);
-  }else if(end>=0){
-    const y=790-end*90;
-    text('The End',y,106,'Georgia');
-    text($('ending').value,y+100,38);
-    text('THANK YOU FOR WATCHING',y+196,24,'monospace','#ffe899');
-    g.fillStyle=`rgba(0,0,0,${clamp((end-3.5)*2)})`;g.fillRect(0,0,720,1280);
-  }else{
-    if(mode!==1)text(mode===0 && list.length===12?`${i+1} 月`:`${i+1}  /  ${list.length}`,1110,34);
-    g.fillStyle=mode===2?`rgba(0,0,0,${.85*clamp(1-progress*7)})`:`rgba(255,240,200,${.36*clamp(1-progress*9)})`;
-    g.fillRect(0,0,720,1280);
-  }
-  g.font='bold 20px Arial';g.textAlign='right';g.fillStyle='#ffffff88';g.fillText('MemeSlot',689,1238);
+  g.font='bold 20px Arial';g.textAlign='right';g.fillStyle='#ffffff88';g.fillText('MemeSlot',1248,690);
   $('seek').value=time;
   $('clock').textContent=`${stamp(time)} / ${stamp(total)}`;
 }
@@ -72,11 +65,10 @@ function refresh(){
   stop();invalidate();time=0;selected=-1;
   $('seek').max=duration();
   $('badge').hidden=!!photos.length;
-  $('count').textContent=photos.length?`已選 ${photos.length} / 24 張`:'示範照片 · 12 張';
+  $('count').textContent=photos.length?`已選 ${photos.length} / 80 張`:'建議 20–40 張，最多 80 張';
   $('reset').hidden=!photos.length;
   $('pick').textContent=photos.length?'＋　加入更多照片':'＋　一次選取照片';
-  $('info').textContent=`9:16　·　${duration()} 秒　·　${modes[mode].step} 秒換一張　·　4 秒片尾`;
-  $('hint').textContent=photos.length?'點選兩張照片交換順序。':'可選 1–24 張照片，自動配樂、轉場並加上片尾。';
+  $('hint').textContent=photos.length?'點選兩張照片交換順序。':'按 ▶ 預覽示範，或點選照片跳到對應片段。';
   $('strip').replaceChildren();
   items().forEach(({url},i)=>{
     const b=document.createElement('button');
@@ -89,7 +81,7 @@ function refresh(){
       }
       $('strip').children[selected]?.classList.remove('selected');
       selected=i;b.classList.add('selected');
-      time=2+(i+.4)*modes[mode].step;draw();
+      time=(cut(i)+cut(i+1))/2;draw();
       if(photos.length){
         $('hint').innerHTML=`第 ${i+1} 張　<button>移除照片</button>　或選另一張交換位置`;
         $('hint').querySelector('button').onclick=()=>{
@@ -99,17 +91,12 @@ function refresh(){
     };
     $('strip').append(b);
   });
-  [...$('modes').children].forEach((b,i)=>b.classList.toggle('active',mode===i));
   draw();
 }
 function lock(value){
   busy=value;
   document.querySelectorAll('button,input,select').forEach(el=>el.disabled=value);
 }
-[...$('modes').children].forEach((b,i)=>b.onclick=()=>{
-  if($('ending').value===modes[mode].ending)$('ending').value=modes[i].ending;
-  mode=i;refresh();
-});
 $('ending').oninput=()=>{invalidate();if(!playing)time=duration()-2;draw()};
 $('pick').onclick=()=>$('photos').click();
 $('reset').onclick=()=>{photos.splice(0).forEach(p=>URL.revokeObjectURL(p.url));refresh()};
@@ -118,12 +105,12 @@ $('photos').onchange=async e=>{
   stop();lock(true);
   let count=0;
   for(const file of files){
-    if(photos.length>=24)break;
+    if(photos.length>=80)break;
     $('notice').textContent=`正在處理第 ${count+1} 張照片…`;
     const url=URL.createObjectURL(file);
     try{
       const image=new Image();image.src=url;await image.decode();
-      const c=document.createElement('canvas'), scale=Math.min(1,1600/Math.max(image.width,image.height));
+      const c=document.createElement('canvas'), scale=Math.min(1,1280/Math.max(image.width,image.height));
       c.width=Math.max(1,Math.round(image.width*scale));c.height=Math.max(1,Math.round(image.height*scale));
       c.getContext('2d').drawImage(image,0,0,c.width,c.height);
       const blob=await new Promise(resolve=>c.toBlob(resolve,'image/jpeg',.92));
@@ -131,7 +118,7 @@ $('photos').onchange=async e=>{
     }catch{}finally{URL.revokeObjectURL(url)}
   }
   refresh();lock(false);
-  if(count<files.length)$('notice').textContent=`有 ${files.length-count} 張未加入，請確認照片格式及 24 張上限。`;
+  if(count<files.length)$('notice').textContent=`有 ${files.length-count} 張未加入，請確認照片格式及 80 張上限。`;
 };
 
 // 120 BPM, two-second bars. Render once for identical preview and export timing.
@@ -224,8 +211,8 @@ async function run(save){
         time=0;draw();
         const ext=mime.includes('mp4')?'mp4':'webm';
         result=URL.createObjectURL(new Blob(chunks,{type:`video/${ext}`}));
-        const link=$('again');link.href=result;link.download=`MemeSlot-${modes[mode].title}.${ext}`;link.hidden=false;link.click();
-        $('notice').textContent=`影片已完成 · ${ext.toUpperCase()}，720 × 1280`;
+        const link=$('again');link.href=result;link.download='MemeSlot-2026-Recap.'+ext;link.hidden=false;link.click();
+        $('notice').textContent=`影片已完成 · ${ext.toUpperCase()}，1280 × 720`;
       };
       recorder.start();
     }else lock(false);
