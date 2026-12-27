@@ -1,0 +1,249 @@
+﻿<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#111116" />
+  <meta name="description" content="MemeSlot — IG 迷因與電影模板一鍵生成器。選模板、上傳照片/影片，自動合成搞笑迷因與電影名場面。" />
+  <title>MemeSlot｜迷因與電影模板一鍵生成</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Ambient background -->
+  <div class="ambient ambient--a"></div>
+  <div class="ambient ambient--b"></div>
+
+  <!-- Top bar -->
+  <header class="topbar">
+    <button class="brand" id="brandHome" aria-label="回到首頁">
+      <span class="brand__icon" aria-hidden="true">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none">
+          <rect x="2" y="2" width="20" height="20" rx="6" fill="url(#lg)"/>
+          <path d="M7 9h4v6H7z" fill="#111" opacity=".9"/>
+          <path d="M13 9h4v6h-4z" fill="#111" opacity=".9"/>
+          <path d="M7.5 12.5h3" stroke="#FFE66D" stroke-width="1.2" stroke-linecap="round"/>
+          <path d="M13.5 11.5c.8-.8 2.2-.8 3 0" stroke="#FFE66D" stroke-width="1.2" stroke-linecap="round"/>
+          <defs><linearGradient id="lg" x1="2" y1="2" x2="22" y2="22"><stop stop-color="#FFE66D"/><stop offset="1" stop-color="#FF8A5B"/></linearGradient></defs>
+        </svg>
+      </span>
+      <span class="brand__name">Meme<span class="brand__accent">Slot</span></span>
+    </button>
+    <div class="topbar__right">
+      <span class="pill pill--ghost topbar__badge">
+        <span class="dot-live"></span>
+        IG 模板生成器
+      </span>
+    </div>
+  </header>
+
+  <main class="app" id="app">
+
+    <!-- ==================== GALLERY VIEW ==================== -->
+    <section class="view view--active" id="galleryView">
+      <div class="hero">
+        <p class="eyebrow hero__eyebrow">
+          <span class="eyebrow__line"></span>
+          PICK A TEMPLATE · DROP YOUR FACE
+        </p>
+        <h1 class="hero__title">
+          選個模板<br/><span class="hero__title-highlight">把自己塞進去。</span>
+        </h1>
+        <p class="hero__sub">
+          從 IG 看到的迷因 / 電影名場面，<span class="nowrap">上傳照片或影片就能一鍵合成。</span>
+        </p>
+      </div>
+
+      <!-- Filter bar -->
+      <div class="filter-bar" id="filterBar" aria-label="模板分類篩選">
+        <button class="filter-chip is-active" data-filter="all">
+          <span class="filter-chip__icon">✦</span>全部
+        </button>
+        <button class="filter-chip" data-filter="reel">
+          <span class="filter-chip__icon">▯</span>直式短片
+        </button>
+        <button class="filter-chip" data-filter="post">
+          <span class="filter-chip__icon">▣</span>貼文梗圖
+        </button>
+        <button class="filter-chip" data-filter="movie">
+          <span class="filter-chip__icon">▭</span>橫式電影
+        </button>
+      </div>
+
+      <div class="gallery-meta">
+        <span id="galleryCount" class="gallery-meta__count">8 個模板</span>
+        <span class="gallery-meta__hint">點選模板開始製作 →</span>
+      </div>
+
+      <!-- Template grid -->
+      <div class="template-grid" id="templateGrid">
+        <!-- cards injected by JS -->
+      </div>
+
+      <footer class="site-footer">
+        <div class="site-footer__inner">
+          <p class="site-footer__brand"><span class="brand__name">Meme<span class="brand__accent">Slot</span></span></p>
+          <p class="site-footer__tag">用你的照片，演出你的名場面。</p>
+          <p class="site-footer__note">Made for IG creators · 在瀏覽器本機合成，不上傳你的素材</p>
+        </div>
+      </footer>
+    </section>
+
+    <!-- ==================== EDITOR VIEW ==================== -->
+    <section class="view" id="editorView" aria-hidden="true">
+      <div class="editor-top">
+        <button class="back-btn" id="backBtn" aria-label="返回模板列表">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+          <span>模板列表</span>
+        </button>
+        <div class="editor-top__title-wrap">
+          <p class="editor-top__eyebrow" id="editorEyebrow">TEMPLATE</p>
+          <h2 class="editor-top__title" id="editorTitle">模板名稱</h2>
+        </div>
+        <div class="editor-top__meta" id="editorMeta">
+          <!-- ratio + slot pills -->
+        </div>
+      </div>
+
+      <div class="editor-layout">
+        <!-- LEFT: Preview -->
+        <div class="preview-panel">
+          <div class="preview-panel__header">
+            <span class="panel-label">
+              <span class="panel-label__dot"></span>
+              即時預覽
+            </span>
+            <span class="preview-size-hint" id="previewSizeHint">1080 × 1920</span>
+          </div>
+
+          <div class="canvas-stage" id="canvasStage">
+            <div class="canvas-frame" id="canvasFrame">
+              <canvas id="mainCanvas" class="main-canvas"></canvas>
+              <!-- video element used for video slot playback, hidden but drives canvas -->
+              <div class="canvas-empty-hint" id="canvasEmptyHint">
+                <div class="canvas-empty-hint__icon">🖼️</div>
+                <p>上傳素材後，預覽會出現在這裡</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="preview-actions">
+            <button class="btn btn--ghost" id="btnReset" type="button">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+              重置位置
+            </button>
+            <div class="preview-actions__right">
+              <span class="output-badge" id="outputBadge">輸出 PNG</span>
+            </div>
+          </div>
+
+          <p class="preview-note" id="previewNote">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align:-2px;flex-shrink:0"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
+            <span>預覽會依模板比例自動縮放，輸出時保持原始解析度。</span>
+          </p>
+        </div>
+
+        <!-- RIGHT: Slots / Controls -->
+        <div class="control-panel">
+          <div class="control-panel__header">
+            <span class="panel-label">
+              <span class="panel-label__dot panel-label__dot--pink"></span>
+              素材卡槽
+            </span>
+            <span class="slot-progress" id="slotProgress">0 / 2 已上傳</span>
+          </div>
+
+          <div class="slots-list" id="slotsList">
+            <!-- slot cards injected by JS -->
+          </div>
+
+          <div class="control-divider"></div>
+
+          <!-- Global adjustments for active slot -->
+          <div class="adjust-block" id="adjustBlock">
+            <div class="adjust-block__header">
+              <span class="panel-label panel-label--sm">微調選取素材</span>
+              <span class="adjust-target" id="adjustTarget">請先選取一個卡槽</span>
+            </div>
+            <div class="adjust-row">
+              <label class="adjust-label" for="zoomRange">
+                <span>縮放</span>
+                <span class="adjust-val" id="zoomVal">100%</span>
+              </label>
+              <input type="range" id="zoomRange" class="range" min="50" max="200" value="100" disabled />
+            </div>
+            <div class="adjust-row">
+              <label class="adjust-label" for="offsetXRange">
+                <span>水平位置</span>
+                <span class="adjust-val" id="offsetXVal">0</span>
+              </label>
+              <input type="range" id="offsetXRange" class="range" min="-100" max="100" value="0" disabled />
+            </div>
+            <div class="adjust-row">
+              <label class="adjust-label" for="offsetYRange">
+                <span>垂直位置</span>
+                <span class="adjust-val" id="offsetYVal">0</span>
+              </label>
+              <input type="range" id="offsetYRange" class="range" min="-100" max="100" value="0" disabled />
+            </div>
+            <p class="adjust-hint">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align:-2px"><path d="M5 9l-3 3 3 3M9 5l3-3 3 3M15 19l-3 3-3-3M19 9l3 3-3 3M2 12h20M12 2v20"/></svg>
+              也可以直接在預覽圖上拖曳素材來調整位置
+            </p>
+          </div>
+
+          <div class="control-divider"></div>
+
+          <!-- Export -->
+          <div class="export-block">
+            <button class="btn btn--primary btn--full" id="btnExport" type="button">
+              <span class="btn__icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              </span>
+              <span class="btn__text" id="btnExportText">生成並下載成品</span>
+            </button>
+            <p class="export-note" id="exportNote">將在瀏覽器本機合成，素材不會上傳到伺服器。</p>
+          </div>
+
+          <!-- Share / IG guide (shown after export) -->
+          <div class="share-card" id="shareCard" aria-hidden="true">
+            <div class="share-card__success">
+              <div class="share-card__check">✓</div>
+              <div>
+                <p class="share-card__title">成品已準備好！</p>
+                <p class="share-card__desc" id="shareDesc">已下載到你的裝置。</p>
+              </div>
+            </div>
+            <div class="share-card__actions">
+              <button class="btn btn--secondary btn--full" id="btnDownloadAgain" type="button">
+                重新下載
+              </button>
+              <button class="btn btn--ghost btn--full" id="btnCopyCaption" type="button">
+                複製 IG 發文文案
+              </button>
+            </div>
+            <div class="share-card__ig-tip">
+              <p class="share-card__ig-title">📲 分享到 IG 小技巧</p>
+              <ol class="share-card__ig-steps">
+                <li>打開 Instagram → 點擊 <strong>＋</strong> 建立貼文/Reels</li>
+                <li>從相簿選擇剛下載的成品</li>
+                <li>貼上文案並標記 <strong>@你的帳號</strong>，讓更多人看到！</li>
+              </ol>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Toast -->
+  <div class="toast-wrap" id="toastWrap" aria-live="polite" aria-atomic="true"></div>
+
+  <!-- Hidden file input (reused) -->
+  <input type="file" id="fileInput" class="sr-only" aria-hidden="true" />
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
