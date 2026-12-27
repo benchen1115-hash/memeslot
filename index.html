@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>2026 Recap · MemeSlot</title>
 <link rel="stylesheet" href="studio.css?v=credits">
-<header><strong><i>▶</i> MemeSlot</strong><a href="https://www.instagram.com/reel/DfPeYmOSvuw/" target="_blank" rel="noopener">觀看 IG 參考影片 ↗</a></header>
+<header><strong><i>▶</i> MemeSlot</strong></header>
 <main>
  <section>
   <div class="row"><small>01 / 01　　YEAR IN REVIEW</small><span id="badge">色塊示範</span></div>
@@ -90,13 +90,14 @@ WELCOME 2027
 
 #THE END</textarea>
   </details>
-  <label>配樂<select id="music"><option value="beat">原創節拍</option><option value="own">選擇自己的音樂…</option><option value="none">無配樂</option></select></label>
+  <label>配樂<select id="music"><option value="none">靜音匯出，稍後在 IG 加入配樂</option><option value="own">選擇自己的音樂…</option></select></label>
   <input hidden type="file" id="song" accept="audio/*">
   <p id="notice" role="status"></p>
   <button id="save">↓　生成並下載影片</button>
   <a hidden id="again">再次下載 ↓</a>
-  <p>照片只在你的裝置處理。下載後可在 IG Reels 加入喜歡的音樂。</p>
+  <p id="recommend">推薦配樂：<b>End of Beginning — Djo</b><br>下載後，在 IG Reels 選取影片，點「音樂」搜尋歌名即可加入。</p>
+  <p>照片只在你的裝置處理。</p>
  </section>
 </main>
-<script type="module" src="studio.js?v=credits"></script>
+<script type="module" src="studio.js?v=silent"></script>
 </html>

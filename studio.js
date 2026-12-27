@@ -3,7 +3,7 @@ const canvas = document.querySelector('canvas'), g = canvas.getContext('2d');
 const palette=['#d5c3aa','#c69c84','#20a84a','#900010','#030ea8','#8abcc5','#a55120','#675439','#16241d','#b797bc','#e2e216','#c30056'];
 const demo=Array.from({length:35},(_,i)=>({color:palette[i%palette.length]})), photos=[];
 let selected = -1, time = 0, playing = false, busy = false;
-let audio, track, custom, source, start, raf, recorder, stream, result, previousMusic = 'beat';
+let audio, custom, source, start, raf, recorder, stream, result, previousMusic = 'none';
 const items = () => photos.length ? photos : demo;
 const duration = () => 856/30;
 // Frame boundaries measured at 30 fps, including the end sentinel.
@@ -182,25 +182,6 @@ $('photos').onchange=async e=>{
   if(count<files.length)$('notice').textContent=`有 ${files.length-count} 張未加入，請確認照片格式及 80 張上限。`;
 };
 
-// 120 BPM, two-second bars. Render once for identical preview and export timing.
-function score(){
-  const rate=44100, buffer=audio.createBuffer(1,rate*16,rate), samples=buffer.getChannelData(0);
-  function note(t,key,length,gain,drum=false){
-    const hz=440*2**((key-69)/12);
-    for(let n=0;n<length*rate;n++){
-      const x=n/rate, phase=2*Math.PI*(hz*x+(drum?2*(1-Math.exp(-42*x)):0));
-      samples[Math.round(t*rate)+n]+=gain*Math.min(1,x*140)*Math.exp(-5*x/length)*(Math.sin(phase)+.21*Math.sin(2*phase));
-    }
-  }
-  [[50,57,61,66],[47,54,62,69],[43,55,59,66],[45,52,59,64],
-   [42,54,61,69],[43,50,59,62],[52,55,62,66],[45,57,61,64]].forEach((ch,b)=>{
-    const t=2*b;
-    note(t,ch[0]-12,1.95,.19);
-    [1,3,2,1,2].forEach((k,i)=>note(t+[0,.375,.75,1.25,1.625][i],ch[k]+(i===3?12:0),.85,.16));
-    for(let j=0;j<4;j++)note(t+j*.5,33,.24,j%2?.08:.24,true);
-  });
-  return buffer;
-}
 async function ready(){
   audio??=new AudioContext();await audio.resume();
 }
@@ -208,7 +189,7 @@ $('music').onchange=()=>{
   stop();invalidate();
   if($('music').value==='own'){
     $('music').value=previousMusic;$('song').click();
-  }else previousMusic=$('music').value;
+  }else {previousMusic=$('music').value;$('recommend').hidden=false}
 };
 $('song').onchange=async e=>{
   const file=e.target.files[0];if(!file)return;
@@ -217,6 +198,7 @@ $('song').onchange=async e=>{
     await ready();custom=await audio.decodeAudioData(await file.arrayBuffer());
     $('music').options[1].textContent=file.name;
     previousMusic=$('music').value='own';
+    $('recommend').hidden=true;
   }catch{$('notice').textContent='讀不到這首歌，請改選 MP3 或 WAV。'}
   finally{e.target.value='';lock(false)}
 };
@@ -244,10 +226,9 @@ async function run(save){
     if(save || time>=duration())time=0;
     draw();
     let dest;
-    if($('music').value!=='none'){
+    if($('music').value==='own' && custom){
       source=audio.createBufferSource();
-      source.buffer=$('music').value==='own'?custom:(track??=score());
-      if(!custom || source.buffer===track)source.playbackRate.value=30*35*.5/535;
+      source.buffer=custom;
       source.loop=true;
       const gain=audio.createGain();source.connect(gain);gain.connect(audio.destination);
       gain.gain.setValueAtTime(.8,audio.currentTime+Math.max(0,duration()-time-1.4));
@@ -256,7 +237,7 @@ async function run(save){
     }
     if(save){
       invalidate();
-      const mime=['video/mp4;codecs=avc1.42E01F,mp4a.40.2','video/mp4','video/webm'].find(m=>MediaRecorder.isTypeSupported(m));
+      const mime=[`video/mp4;codecs=avc1.42E01F${dest?',mp4a.40.2':''}`,'video/mp4','video/webm'].find(m=>MediaRecorder.isTypeSupported(m));
       if(!mime)throw Error();
       stream=canvas.captureStream(30);
       if(dest)stream.addTrack(dest.stream.getAudioTracks()[0]);
@@ -279,7 +260,7 @@ async function run(save){
       recorder.start();
     }else lock(false);
     start=audio.currentTime-time;
-    if(source)source.start(0,(time*source.playbackRate.value)%source.buffer.duration);
+    if(source)source.start(0,time%source.buffer.duration);
     playing=true;$('play').textContent='Ⅱ';$('play').ariaLabel='暫停';tick();
   }catch{
     if(recorder?.state==='recording')recorder.stop();
